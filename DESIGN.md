@@ -38,3 +38,33 @@ project.yml 用 XcodeGen 生成 Xcode 工程，Actions 在 macOS runner 上编�
 - 第三方开源库只用来补充组件、动画和兼容性，不直接依赖第三方库的 UI。
 - 自己封装一套 UI Kit：GlassButton、GlassCard、GlassTabBar、GlassNavBar、GlassSheet、GlassSearchBar 等，全部在 Sources/LiquidGlass.swift 里，不要直接用第三方库的 UI 组件。
 - 本仓库目前没有引入任何第三方 UI 库，Sources/LiquidGlass.swift 就是这套自己的 UI Kit。
+## 设计来源：Apple DESIGN.md
+
+来源：VoltAgent/awesome-design-md 里的 Apple DESIGN.md（design-md/apple/DESIGN.md），MIT License。DSH-iOS 的液态玻璃 UI 按这套 Apple 设计语言的 token 来做，不照搬网页版，只取 token。
+
+颜色：
+- Action Blue #0066cc，Focus Blue #0071e3，Sky Link Blue #2997ff（深色面上用）
+- 画布白 #ffffff，羊皮纸 #f5f5f7，珍珠 #fafafc
+- 近黑墨 #1d1d1f，深色面 #272729 / #2a2a2c / #252527，纯黑 #000000
+- 文字次要 #7a7a7a，分隔线 #f0f0f0，细线 #e0e0e0
+
+字体：
+- 标题 SF Pro Display，系统字体回退；正文 SF Pro Text
+- 大标题 56px/600/行高 1.07/字距 -0.28px，标题 40px/600/1.1，正文 17px/400/1.47/字距 -0.374px
+- iOS 里直接用系统字体 .system，大小按上面比例换算，不要引入外部字体文件
+
+圆角与间距：
+- 圆角：0 / 5 / 8 / 11 / 18 / 胶囊 9999
+- 间距：4 / 8 / 12 / 17 / 24 / 32 / 48 / 80
+
+组件原则：
+- 只有一个蓝色，所有可点元素都用它；不要第二个品牌色
+- 按钮分两种：蓝色胶囊主按钮，白色珍珠胶囊次按钮
+- 界面 chrome 尽量隐形，内容说话；不要装饰性渐变，不要在 chrome 上加阴影
+- 液态玻璃只加在悬浮栏、卡片、按钮上，iOS 26+ 用系统 glassEffect，低版本用 ultraThinMaterial 回退
+
+## UI 落地说明
+
+UI 已按 Apple DESIGN.md 重做，token 见“设计来源：Apple DESIGN.md”一节。Apple token 为底，液态玻璃风格保留：悬浮栏、卡片、按钮、导航、搜索框全部保持液态玻璃，iOS 26+ 用系统 glassEffect（带折射、边缘高光、柔和反光），低版本用 ultraThinMaterial 回退；不做成纯扁平的 Apple 网页风。
+
+聊天页顶部有一只小鲸鱼（Sources/WhaleStatusView.swift）：DeepSeek 原图标的鲸鱼造型、DSH 液态玻璃风格；任务运行时上下浮动、眨眼、呼吸，停下来就静止。鲸鱼下面一行小灰字实时显示 Agent 当前状态，如“正在思考…”，直接取 AgentLoop 每一步的 currentActionText；顶端悬浮状态栏保持不变，鲸鱼在聊天页顶部，悬浮栏只在操控时弹在手机顶端，两者不冲突。
