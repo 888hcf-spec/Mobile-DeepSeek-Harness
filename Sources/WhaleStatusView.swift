@@ -2,43 +2,28 @@ import SwiftUI
 
 /// 聊天页顶部的小鲸鱼：DeepSeek 原图标的鲸鱼造型、DSH 液态玻璃风格。
 /// 任务运行时上下浮动、眨眼、呼吸（喷水），停下来就静止。
-/// 鲸鱼下面一行小灰字实时显示 Agent 当前状态，直接取 AgentLoop 每一步的
-/// currentActionText（如“正在思考… / 正在点击‘发送’ / 正在输入‘你好’ / 正在回复…”）。
-/// 与顶端悬浮状态栏不冲突：鲸鱼在聊天页顶部，悬浮栏只在操控时弹在手机顶端。
+/// 鲸鱼下面是名字 DSH，再下面是一行状态小字：顶部简洁，不堆灰色大卡片。
+/// 圆盘本身是液态玻璃（见 LiquidGlassCircleModifier），不是纯灰圆盘。
 public struct WhaleStatusView: View {
     @ObservedObject var agent: AgentLoop
-
-    public init(agent: AgentLoop) {
-        self.agent = agent
-    }
-
-    /// 当前状态文案：跟着 Agent 每一步实时更新。
-    private var statusText: String {
-        if agent.isPaused {
-            return "已暂停，等你继续…"
-        }
+    public init(agent: AgentLoop) { self.agent = agent }
+    var statusText: String {
         if agent.isRunning {
-            if !agent.currentActionText.isEmpty {
-                return agent.currentActionText
-            }
-            if !agent.currentStepText.isEmpty {
-                return agent.currentStepText
-            }
-            return "正在思考…"
+            agent.isPaused ? "已暂停，等你继续" : (agent.currentActionText.isEmpty ? "正在执行……" : agent.currentActionText)
+        } else {
+            "我可以帮你操作手机"
         }
-        return "准备好了，说一个任务吧"
     }
-
     public var body: some View {
         TimelineView(.animation) { timeline in
-            let now = timeline.date.timeIntervalSinceReferenceDate
-            // 只在运行时动：上下浮动 + 呼吸；停下来 bob / breathe 归零，鲸鱼静止。
-            let bob: CGFloat = agent.isRunning ? CGFloat(sin(now * 2.0)) * 4 : 0
-            let breathe: CGFloat = agent.isRunning ? 1.0 + CGFloat(sin(now * 2.0)) * 0.02 : 1.0
-            // 每约 3.6 秒眨一次眼，停下来时眼睛睁开不动。
-            let isBlinking = agent.isRunning && now.truncatingRemainder(dividingBy: 3.6) < 0.14
-            let spoutOpacity: Double = agent.isRunning ? 0.35 + 0.45 * abs(sin(now * 2.0)) : 0.0
-            VStack(spacing: AppleToken.spacing8) {
+            let date = timeline.date
+            let seconds = date.timeIntervalSinceReferenceDate
+            let isRunning = agent.isRunning && !agent.isPaused
+            let bob = isRunning ? CGFloat(sin(seconds * 1.2)) * 2.5 : 0
+            let breathe = isRunning ? 1.0 + CGFloat(sin(seconds * 1.2)) * 0.015 : 1.0
+            let isBlinking = isRunning && (seconds.truncatingRemainder(dividingBy: 4) < 0.12)
+            let spoutOpacity = isRunning ? (0.25 + 0.75 * (0.5 + 0.5 * sin(seconds * 2.0))) : 0
+            VStack(spacing: AppleToken.spacing4) {
                 ZStack {
                     Color.clear
                         .frame(width: 84, height: 84)
@@ -47,6 +32,10 @@ public struct WhaleStatusView: View {
                         .offset(y: bob)
                         .scaleEffect(breathe)
                 }
+                Text("DSH")
+                    .font(AppleToken.headlineFont)
+                    .foregroundStyle(AppleToken.ink)
+                    .appleTitleTracking()
                 Text(statusText)
                     .font(AppleToken.captionFont)
                     .foregroundStyle(AppleToken.secondaryText)
@@ -63,10 +52,9 @@ public struct WhaleStatusView: View {
 private struct WhaleBody: View {
     let isBlinking: Bool
     let spoutOpacity: Double
-
     var body: some View {
         ZStack {
-            // 喷水：运行时才有，跟着浮动呼吸。
+            // 喷水：运行时有，跟着浮动呼吸。
             HStack(spacing: 4) {
                 Capsule().frame(width: 3, height: 8)
                 Capsule().frame(width: 3, height: 11)
