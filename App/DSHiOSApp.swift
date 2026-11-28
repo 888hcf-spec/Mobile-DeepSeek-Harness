@@ -4,7 +4,7 @@ import SwiftUI
 // 参考 ChatGPT、Claude、Grok、Gemini、Muse（Meta 的 Muse）聊天页共通做法：顶部简洁，
 // 中间是小鲸鱼标志与一行状态小字，不堆灰色大卡片；对方消息用浅色卡片、自己消息用蓝色气泡，
 // 文字用墨色 #1d1d1f、次要文字 #7a7a7a；液态玻璃用在导航栏、输入框、悬浮状态栏、侧边栏与所有滑块。
-// 键盘修复：底部导航栏加 .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8) 固定在屏幕底部，不被键盘顶上去；
+// 键盘修复：底部导航栏用 .overlay(alignment: .bottom) 固定在屏幕底部，不被键盘顶上去；内容区底部用透明占位留出导航栏高度。
 // 输入框留在内容区、用键盘工具栏（完成按钮）避让，只有输入框和消息列表跟着键盘往上顶。
 // 侧边栏：左滑或点左上角菜单按钮打开，里面是新对话、历史记录、主聊天（设置只留在底部导航栏）。
 
