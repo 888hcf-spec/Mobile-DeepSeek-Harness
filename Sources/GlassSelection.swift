@@ -13,7 +13,7 @@
 // 里面没有 HStack，按钮在容器里竖着叠成一个高椭圆，文字互相重叠、变灰、
 // Sunset orange 被截断。改成普通 HStack 横向等宽排布（不要竖排），轨道只用
 // 一层圆角矩形，不再用 liquidGlassCapsule 大椭圆套小椭圆；选中项后面只有
-// 一个圆角小方块，用 matchedGeometryEffect 横向滑过去；文字墨色、两行也不截断。
+// 一个圆角小方块，用 glassEffectID + glassEffectTransition(.matchedGeometry) 横向变形滑过去；文字墨色、两行也不截断。
 import SwiftUI
 
 /// 液态玻璃滑动药丸：选中态的玻璃底。
