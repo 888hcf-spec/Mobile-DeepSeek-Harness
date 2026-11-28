@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Mobile DeepSeek Harness</string>
+	<string>M-DSH</string>
 	<key>CFBundleName</key>
-	<string>DSH</string>
+	<string>M-DSH</string>
 	<key>CFBundleExecutable</key>
 	<string>DSH</string>
 	<key>CFBundleIdentifier</key>
@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.3</string>
+	<string>0.1.5</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>5</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -29,10 +29,10 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array><string>UIInterfaceOrientationPortrait</string></array>
 	<key>NSCameraUsageDescription</key>
-	<string>DSH 需要拍照或扫码时使用相机。</string>
+	<string>M-DSH 需要拍照或扫码时使用相机。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>DSH 需要语音输入时使用麦克风。</string>
+	<string>M-DSH 需要语音输入时使用麦克风。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>DSH 需要把你按住说话的声音转成文字发出去。</string>
+	<string>M-DSH 需要把你按住说话的声音转成文字发出去。</string>
 </dict>
 </plist>
