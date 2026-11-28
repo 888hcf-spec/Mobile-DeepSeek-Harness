@@ -12,11 +12,13 @@
 // 要求 iOS 26（project.yml 的部署目标已是 26.0），不再写 #available 回退。
 // 设计 token 见 DESIGN.md「设计来源：Apple DESIGN.md」一节：
 // Apple token 为底，液态玻璃风格保留，不做成纯扁平的 Apple 网页风。
+// v0.1.6：圆角全部加大——卡片 24、选中小块 18、导航栏与输入栏用胶囊，
+// 不再有 5 / 8 / 11 / 14 的小圆角；参考 Claude 录屏的深色悬浮胶囊做法。
 import SwiftUI
 import UIKit
 
 /// Apple DESIGN.md 的 token（只取 token，不照搬网页版）。
-/// 颜色、圆角、间距、字体全部集中在这里，聊天、任务、设置三页共用。
+/// 颜色、圆角、间距、字体全部集中在这里，聊天、任务、配对、设置四页共用。
 public enum AppleToken {
     // MARK: - 颜色
     /// 只有一个蓝色，所有可点元素都用它；不要第二个品牌色。
@@ -45,12 +47,19 @@ public enum AppleToken {
     public static let secondaryText = Color(red: 122.0 / 255.0, green: 122.0 / 255.0, blue: 122.0 / 255.0) // 文字次要 #7a7a7a
     public static let separator = Color(red: 240.0 / 255.0, green: 240.0 / 255.0, blue: 240.0 / 255.0) // 分隔线 #f0f0f0
     public static let hairline = Color(red: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0) // 细线 #e0e0e0
-    // MARK: - 圆角：0 / 5 / 8 / 11 / 18 / 胶囊
+    // MARK: - 圆角：v0.1.6 起全部用苹果同款大圆角，不再用小圆角
+    // 卡片 24、选中小块 18、弹窗 28；输入栏与导航栏用胶囊（全圆角）。
     public static let radius0: CGFloat = 0
-    public static let radiusXS: CGFloat = 5
-    public static let radiusSM: CGFloat = 8
-    public static let radiusMD: CGFloat = 11
-    public static let radiusLG: CGFloat = 18
+    public static let radiusXS: CGFloat = 12
+    public static let radiusSM: CGFloat = 18
+    public static let radiusMD: CGFloat = 24
+    public static let radiusLG: CGFloat = 24
+    /// 卡片、气泡、弹窗统一圆角。
+    public static let radiusCard: CGFloat = 24
+    /// 导航栏 / 分段控件里选中项背后的小块圆角（Claude 录屏里约 18）。
+    public static let radiusSelected: CGFloat = 18
+    /// 弹窗、附件菜单等大面板圆角。
+    public static let radiusSheet: CGFloat = 28
     // MARK: - 间距：4 / 8 / 12 / 17 / 24 / 32 / 48 / 80
     public static let spacing4: CGFloat = 4
     public static let spacing8: CGFloat = 8
@@ -105,7 +114,7 @@ public struct LiquidGlassCircleModifier: ViewModifier {
 }
 
 public extension View {
-    /// 大组件玻璃：卡片、面板、输入框、导航栏、侧边栏。默认圆角 18。
+    /// 大组件玻璃：卡片、面板、输入框、导航栏、侧边栏。默认圆角 24。
     func liquidGlass(cornerRadius: CGFloat = AppleToken.radiusLG, tint: Color? = nil) -> some View {
         modifier(LiquidGlassModifier(cornerRadius: cornerRadius, tint: tint))
     }
@@ -170,8 +179,10 @@ public struct AppleSecondaryButtonStyle: ButtonStyle {
 
 /// 底部液态玻璃标签栏容器：把一组标签按钮放进一个 GlassEffectContainer，
 /// 选中药丸用 glassEffectID + glassEffectTransition(.matchedGeometry) 在按钮之间变形移动。
-/// 悬浮胶囊：真玻璃圆角矩形外壳（不是不透明通栏，没有分隔线），内容区底部由 ContentView 的 overlay + 透明占位留出高度。
-/// DESIGN.md 里计划的 GlassTabBar 一直未实现，DSHiOSApp.swift 在用它，之前编不过，这里按文档做法补上。
+/// 悬浮胶囊：照 Claude 录屏，是一整条深色液态玻璃大胶囊（Capsule，不是圆角矩形通栏，
+/// 没有分隔线），悬浮在内容上方；选中项背后另有一块更深色的圆角 18 小块，
+/// 由各 tabButton 自己的 glassEffectID 滑块画出来，不是整个胶囊变色。
+/// 内容区底部由 ContentView 的 overlay + 透明占位留出高度。
 public struct GlassTabBar<Content: View>: View {
     private let content: Content
 
@@ -185,7 +196,7 @@ public struct GlassTabBar<Content: View>: View {
                 content
             }
         }
-        }.padding(4)
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }.padding(6)
+        .glassEffect(.regular.interactive(), in: Capsule())
     }
 }
