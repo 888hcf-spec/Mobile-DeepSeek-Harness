@@ -9,6 +9,8 @@
 //   - 回环隧道 10.7.0.1：TCP 直连 10.7.0.1:62078 探测（Network 框架）
 // 不能真检测的：开发者模式、UI Automation、DDI 挂载、USB 信任。
 // Runner 可达可作为间接证据（Runner 只能经开发者服务启动），但不等同于已验证。
+// 类型名用 PokiPairingStep：DSHPreferences.swift 里已有旧的演示用 PairingStep，
+// 两者不能重名；旧演示模型在设置页被 PokiPairingView 替换后不再使用。
 import Foundation
 import Network
 import UIKit
@@ -37,7 +39,7 @@ public enum PairingCheckStatus {
     }
 }
 
-public struct PairingStep: Identifiable {
+public struct PokiPairingStep: Identifiable {
     public let id: String
     public let title: String
     public let detail: String
@@ -65,7 +67,7 @@ public struct PairingStep: Identifiable {
 
 @MainActor
 public final class PokiPairingModel: ObservableObject {
-    @Published public private(set) var steps: [PairingStep] = []
+    @Published public private(set) var steps: [PokiPairingStep] = []
     @Published public private(set) var isRefreshing = false
     @Published public private(set) var lastRefreshAt: Date?
 
@@ -83,7 +85,7 @@ public final class PokiPairingModel: ObservableObject {
         step(id: "runner")?.status == .verified && step(id: "screen")?.status == .verified
     }
 
-    public func step(id: String) -> PairingStep? {
+    public func step(id: String) -> PokiPairingStep? {
         steps.first { $0.id == id }
     }
 
@@ -194,44 +196,44 @@ public final class PokiPairingModel: ObservableObject {
         return result
     }
 
-    private static func initialSteps(manualConfirmations: [String: Date]) -> [PairingStep] {
+    private static func initialSteps(manualConfirmations: [String: Date]) -> [PokiPairingStep] {
         func manualStatus(id: String) -> PairingCheckStatus {
             manualConfirmations[id] == nil ? .unverified : .manual
         }
         return [
-            PairingStep(
+            PokiPairingStep(
                 id: "iosVersion", title: "iOS 版本", location: .inApp, isManualOnly: false,
                 detail: "iOS 27+ 走原生服务控制；iOS 18–26 走 WebDriverAgent（XCTest 会话）。",
                 whereToDo: "本 App 自动检测"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "runner", title: "Runner 已安装并运行", location: .computer, isManualOnly: false,
                 detail: "WebDriverAgent Runner 在 127.0.0.1:8100 应答 /status。首次用 USB 连电脑时，需在手机上点“信任此电脑”。",
                 whereToDo: "电脑上安装并启动 Runner，见 docs/PAIRING.md"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "screen", title: "读屏已通", location: .inApp, isManualOnly: false,
                 detail: "经 Runner 读到 AX 树与截图，Agent 才能看到屏幕。",
                 whereToDo: "Runner 可达后本 App 自动检测"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "loopback", title: "回环隧道 10.7.0.1", location: .computer, isManualOnly: false,
                 detail: "Poki 用内嵌 packet tunnel 经 10.7.0.1 连开发者服务；本 IPA 未内置该隧道。",
                 whereToDo: "本 IPA 暂不支持自启 Runner，Runner 须在电脑上启动"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "developerMode", title: "开发者模式已开", location: .phoneSettings, isManualOnly: true,
                 status: manualStatus(id: "developerMode"), manualConfirmedAt: manualConfirmations["developerMode"],
                 detail: "公开 API 查不到开发者模式，只能手动确认。",
                 whereToDo: "设置 > 隐私与安全 > 开发者模式，打开并重启 iPhone"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "uiAutomation", title: "UI Automation 已开", location: .phoneSettings, isManualOnly: true,
                 status: manualStatus(id: "uiAutomation"), manualConfirmedAt: manualConfirmations["uiAutomation"],
                 detail: "iOS 18–26 的 XCTest 会话需要它；公开 API 查不到，只能手动确认。",
                 whereToDo: "设置 > 开发者 > UI Automation，打开"
             ),
-            PairingStep(
+            PokiPairingStep(
                 id: "ddi", title: "开发者磁盘镜像（DDI）已挂载", location: .computer, isManualOnly: true,
                 status: manualStatus(id: "ddi"), manualConfirmedAt: manualConfirmations["ddi"],
                 detail: "触摸与文字输入需要与手机 iOS 版本匹配的 DDI；公开 API 查不到挂载状态，只能手动确认。Runner 可达且能读屏是间接证据。",
