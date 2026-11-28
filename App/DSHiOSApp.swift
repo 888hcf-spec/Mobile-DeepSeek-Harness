@@ -128,8 +128,8 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
                 .background {
                     if tab == index {
-                        GlassSlidingPill(cornerRadius: 14)
-                            .matchedGeometryEffect(id: "tabGlass", in: tabNamespace)
+                        Color.clear
+                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
                     }
                 }
         }
@@ -154,7 +154,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppleToken.spacing12) {
             HStack {
-                Text("DSH").font(AppleToken.titleFont).foregroundStyle(AppleToken.ink)
+                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(AppleToken.ink)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -211,8 +211,8 @@ struct SidebarView: View {
                         }
                         .background {
                             if store.currentID == conversation.id {
-                                GlassSlidingPill(cornerRadius: 12)
-                                    .matchedGeometryEffect(id: "historyGlass", in: sidebarNamespace)
+                                Color.clear
+                                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).glassEffectID("historyGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                             }
                         }
                     }
@@ -229,7 +229,7 @@ struct SidebarView: View {
         .padding(AppleToken.spacing17)
         .frame(width: 300)
         .frame(maxHeight: .infinity)
-        .background(.ultraThinMaterial)
+        .liquidGlass(cornerRadius: 0)
         .overlay(alignment: .trailing) { Rectangle().fill(AppleToken.hairline).frame(width: 0.5) }
     }
 
@@ -246,8 +246,8 @@ struct SidebarView: View {
             .padding(.vertical, 10)
             .background {
                 if selectedTab == index {
-                    GlassSlidingPill(cornerRadius: 12)
-                        .matchedGeometryEffect(id: "sidebarTabGlass", in: sidebarNamespace)
+                    Color.clear
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).glassEffectID("sidebarTabGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                 }
             }
         }
@@ -324,7 +324,7 @@ struct ChatView: View {
                 .liquidGlassCircle()
                 .accessibilityLabel(prefs.t("打开侧边栏", "Open sidebar"))
                 Spacer()
-                Text("DSH").font(AppleToken.titleFont).foregroundStyle(AppleToken.ink)
+                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(AppleToken.ink)
                 Spacer()
                 Button(action: onNewConversation) {
                     Label(prefs.t("新对话", "New chat"), systemImage: "square.and.pencil")
