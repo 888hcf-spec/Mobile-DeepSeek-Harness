@@ -1,5 +1,9 @@
 # DSH-iOS
 
+## App 名和图标
+App 名 DSH，显示名 DSH。图标在 DeepSeek 原图标鲸鱼造型的基础上微调（姿态微倾、身形收窄），做成液态玻璃风格化版本——半透明玻璃质感、蓝色渐变折射、边缘高光，深蓝底色，像苹果原生图标一样干净克制，没有重渲染和气泡，浅色深色模式都能看清。文件在 App/Assets.xcassets/AppIcon.appiconset/AppIcon.png。
+DeepSeek 图标是 DeepSeek 的商标，本项目仅作 DSH App 图标参考使用。
+
 DSH 苹果手机版：DeepSeek Harness 的 iPhone Agent。
 
 参考项目：
