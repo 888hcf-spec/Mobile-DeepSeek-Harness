@@ -13,7 +13,12 @@ import UniformTypeIdentifiers
 // 输入栏也是悬浮胶囊，左边“+”、中间输入、右边麦克风与语音波形按钮，发送键直径 36；
 // 点“+”弹出附件菜单（拍照、相册、文件），菜单本身是液态玻璃大圆角卡片；
 // 聊天首页内容居中：圆形吉祥物在中间偏上，下面是问候语，大量留白，不顶满屏幕。
-// 键盘修复：底部导航栏用 .overlay(alignment: .bottom) 固定在屏幕底部，不被键盘顶上去；内容区底部用透明占位留出导航栏高度，输入栏与导航栏之间留 20 空隙。
+// v0.1.6 修复 v0.1.5 实拍的重叠问题：v0.1.5 用 .safeAreaInset 在内容区底部留空间，
+// 但它只改安全区、不改 VStack 的布局高度，输入栏仍贴在屏幕底部、被导航栏胶囊盖住，
+// 占位文字和发送键从导航栏后面透出来。改成各页根视图用 .padding(.bottom) 做布局预留：
+// 聊天页 96（输入栏在上、导航栏在下，中间留 16 空隙）、其他页 88；导航栏定高 72；
+// 消息列表在输入栏上方、底部留白，聊天内容不被输入栏和导航栏任何一个盖住。
+// 键盘修复：底部导航栏用 .overlay(alignment: .bottom) 固定在屏幕底部，不被键盘顶上去。
 // 输入框留在内容区、用键盘工具栏（完成按钮）避让，只有输入框和消息列表跟着键盘往上顶。
 // 侧边栏：左滑或点左上角菜单按钮打开，里面是新对话、历史记录、主聊天（设置只留在底部导航栏）。
 
@@ -82,9 +87,10 @@ struct ContentView: View {
                     tabButton(index: 2, title: prefs.t("配对", "Pairing"), icon: "iphone")
                     tabButton(index: 3, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
                 }
+                .frame(height: 72)
                 .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 96) } .appleCanvasBackground()
+            .appleCanvasBackground()
             .overlay(alignment: .top) {
                 if agent.isRunning {
                     AgentStatusBar(agent: agent)
@@ -386,13 +392,18 @@ struct ChatView: View {
                         }
                     }
                     .padding(.horizontal, AppleToken.spacing17)
-                    .padding(.bottom, AppleToken.spacing24)
+                    // 消息列表底部留白：列表在输入栏上方，最后一条消息离输入栏 32，
+                    // 输入栏下方还有 96 的底部预留，内容不被输入栏和导航栏盖住。
+                    .padding(.bottom, AppleToken.spacing32)
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
 
             inputArea
         }
+        // 底部布局预留 96：输入栏在上、导航栏（定高 72 + 底部 8）在下，中间留 16 空隙，互不重叠。
+        // v0.1.5 的 safeAreaInset 只改安全区、不改 VStack 布局高度，输入栏仍贴底、被导航栏盖住；这里用 .padding 做布局预留。
+        .padding(.bottom, 96)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                                 Button(prefs.t("完成", "Done")) { isInputFocused = false }
@@ -433,11 +444,12 @@ struct ChatView: View {
         }
     }
 
-    /// 聊天首页（照 Claude 录屏）：内容居中，圆形吉祥物在中间偏上，下面是问候语，
-    /// 上下大量留白，不要把内容顶满屏幕；名字用设置里的名字。
+    /// 聊天首页（照 Claude 录屏）：内容居中，圆形吉祥物在中间偏上，
+    /// 下面是问候语，上下大量留白，不要把内容顶满屏幕；
+    /// v0.1.5 实拍里问候语和说明文字靠左对齐，这里圆形吉祥物、名字、问候语、说明文字全部居中对齐。
     private var centeredHome: some View {
         VStack(spacing: AppleToken.spacing24) {
-            Spacer()
+            Spacer(minLength: 24)
             WhaleStatusView(agent: agent, speaking: speech.isSpeaking || isSpeakingReply, justCompleted: justCompleted)
             VStack(spacing: AppleToken.spacing12) {
                 Text(prefs.t("你好，我是", "Hi, I'm") + " " + prefs.displayName)
@@ -457,8 +469,10 @@ struct ChatView: View {
                     .foregroundStyle(AppleToken.secondaryText)
                     .multilineTextAlignment(.center)
             }
-            Spacer()
+            .multilineTextAlignment(.center)
+            Spacer(minLength: 96)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, AppleToken.spacing32)
     }
@@ -680,6 +694,8 @@ struct PairingView: View {
                 .padding(.top, AppleToken.spacing32)
                 .padding(.bottom, AppleToken.spacing24)
         }
+        // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
+        .padding(.bottom, 88)
     }
 }
 
@@ -765,6 +781,8 @@ struct TasksView: View {
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.bottom, AppleToken.spacing24)
         }
+        // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
+        .padding(.bottom, 88)
     }
 
     @ViewBuilder
@@ -923,6 +941,8 @@ struct SettingsView: View {
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.bottom, AppleToken.spacing24)
         }
+        // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
+        .padding(.bottom, 88)
     }
 
     @ViewBuilder
