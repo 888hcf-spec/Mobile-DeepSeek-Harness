@@ -4,9 +4,9 @@ import SwiftUI
 // 参考 ChatGPT、Claude、Grok、Gemini、Muse（Meta 的 Muse）聊天页共通做法：顶部简洁，
 // 中间是小鲸鱼标志与一行状态小字，不堆灰色大卡片；对方消息用浅色卡片、自己消息用蓝色气泡，
 // 文字用墨色 #1d1d1f、次要文字 #7a7a7a；液态玻璃用在导航栏、输入框、悬浮状态栏、侧边栏与所有滑块。
-// 键盘修复：底部导航栏加 .ignoresSafeArea(.keyboard) 固定在屏幕底部，不被键盘顶上去；
+// 键盘修复：底部导航栏加 .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8) 固定在屏幕底部，不被键盘顶上去；
 // 输入框留在内容区、用键盘工具栏（完成按钮）避让，只有输入框和消息列表跟着键盘往上顶。
-// 侧边栏：左滑或点左上角菜单按钮打开，里面是新对话、历史记录、主聊天、设置入口。
+// 侧边栏：左滑或点左上角菜单按钮打开，里面是新对话、历史记录、主聊天（设置只留在底部导航栏）。
 
 // MARK: - App 入口
 
@@ -64,15 +64,15 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .overlay(alignment: .bottom) {
                 GlassTabBar {
                     tabButton(index: 0, title: prefs.t("聊天", "Chat"), icon: "message.fill")
                     tabButton(index: 1, title: prefs.t("任务", "Tasks"), icon: "list.bullet")
                     tabButton(index: 2, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
                 }
-                .ignoresSafeArea(.keyboard)
+                .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8)
             }
-            .appleCanvasBackground()
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 84) } .appleCanvasBackground()
             .overlay(alignment: .top) {
                 if agent.isRunning {
                     AgentStatusBar(agent: agent)
@@ -121,7 +121,7 @@ struct ContentView: View {
     @ViewBuilder
     private func tabButton(index: Int, title: String, icon: String) -> some View {
         Button(action: { withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { tab = index } }) {
-            Label(title, systemImage: icon)
+            VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)) Text(title).font(AppleToken.captionFont) }
                 .font(AppleToken.bodyFont)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -129,7 +129,7 @@ struct ContentView: View {
                 .background {
                     if tab == index {
                         Color.clear
-                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
+                            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
                     }
                 }
         }
@@ -140,7 +140,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - 侧边栏：新对话、历史记录、主聊天、设置入口
+// MARK: - 侧边栏：新对话、历史记录、主聊天（设置只留在底部导航栏）
 
 struct SidebarView: View {
     @EnvironmentObject private var prefs: DSHPreferences
@@ -154,7 +154,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppleToken.spacing12) {
             HStack {
-                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
+                Text("M-DSH").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -176,7 +176,7 @@ struct SidebarView: View {
             .liquidGlassCapsule()
             VStack(spacing: 4) {
                 sidebarOption(index: 0, title: prefs.t("主聊天", "Chat"), icon: "message.fill")
-                sidebarOption(index: 2, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
+                // 设置已从侧边栏移除，只留在底部导航栏（v0.1.5）
             }
             Text(prefs.t("历史记录", "History"))
                 .font(AppleToken.headlineFont)
@@ -229,7 +229,7 @@ struct SidebarView: View {
         .padding(AppleToken.spacing17)
         .frame(width: 300)
         .frame(maxHeight: .infinity)
-        .liquidGlass(cornerRadius: 0)
+        .glassEffect(.regular.interactive(), in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 24, topTrailingRadius: 24)).ignoresSafeArea()
         .overlay(alignment: .trailing) { Rectangle().fill(AppleToken.hairline).frame(width: 0.5) }
     }
 
@@ -324,7 +324,7 @@ struct ChatView: View {
                 .liquidGlassCircle()
                 .accessibilityLabel(prefs.t("打开侧边栏", "Open sidebar"))
                 Spacer()
-                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
+                Spacer() // 聊天页顶部不再显示软件名（v0.1.5）（旧字号与颜色修饰已随软件名一起删掉）
                 Spacer()
                 Button(action: onNewConversation) {
                     Image(systemName: "square.and.pencil")
@@ -368,14 +368,14 @@ struct ChatView: View {
                                     .foregroundStyle(Color.white)
                                     .padding(.horizontal, AppleToken.spacing12)
                                     .padding(.vertical, AppleToken.spacing8)
-                                    .background(AppleToken.actionBlue, in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                                    .glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
                             }
                         } else {
                             Text(message.content)
                                 .font(AppleToken.bodyFont)
                                 .foregroundStyle(AppleToken.ink)
                                 .padding(AppleToken.spacing12)
-                                .background(AppleToken.white, in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
                         }
                     }
                 }
@@ -391,7 +391,7 @@ struct ChatView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(speech.isListening ? Color.white : AppleToken.actionBlue)
                         .frame(width: 44, height: 44)
-                        .background(speech.isListening ? AppleToken.actionBlue : Color.clear, in: Circle())
+                        .glassEffect(speech.isListening ? .regular.tint(AppleToken.actionBlue).interactive() : .regular.interactive(), in: .circle)
                 }
                 .buttonStyle(.plain)
                 .liquidGlassCircle()
@@ -404,7 +404,7 @@ struct ChatView: View {
                         .onEnded { _ in speech.stopListening() }
                 )
 
-                TextField(prefs.t("给 DSH 发消息…", "Message DSH…"), text: $inputText)
+                TextField(prefs.t("给 \(prefs.displayName) 发消息…", "Message \(prefs.displayName)…"), text: $inputText)
                     .font(AppleToken.bodyFont)
                     .focused($isInputFocused)
                     .submitLabel(.send)
@@ -419,7 +419,7 @@ struct ChatView: View {
                         .foregroundStyle(Color.white)
                         .frame(width: 36, height: 36)
                 }
-                .buttonStyle(ApplePrimaryButtonStyle())
+                .buttonStyle(.plain).glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: .circle)
                 .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(.horizontal, AppleToken.spacing17)
@@ -653,7 +653,7 @@ struct SettingsView: View {
                 settingsSection(title: prefs.t("语音", "Voice")) {
                     GlassToggleRow(
                         title: prefs.t("语音播报", "Voice replies"),
-                        subtitle: prefs.t("打开后，DSH 回复的话用语音读出来。", "When on, DSH reads its replies out loud."),
+                        subtitle: prefs.t("打开后，\(prefs.displayName) 回复的话用语音读出来。", "When on, \(prefs.displayName) reads its replies out loud."),
                         icon: "speaker.wave.2.fill",
                         isOn: $prefs.voiceBroadcastEnabled
                     )
@@ -703,7 +703,7 @@ struct SettingsView: View {
                     }
                     GlassToggleRow(
                         title: prefs.t("自动执行", "Auto-run"),
-                        subtitle: prefs.t("打开后，DSH 会一步步做完任务。", "When on, DSH finishes tasks step by step."),
+                        subtitle: prefs.t("打开后，\(prefs.displayName) 会一步步做完任务。", "When on, \(prefs.displayName) finishes tasks step by step."),
                         icon: "bolt.fill",
                         isOn: $settings.autonomousMode
                     )
