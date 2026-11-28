@@ -136,7 +136,7 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .contentShape(Rectangle())
         .frame(minWidth: 44, minHeight: 44)
-        .foregroundStyle(tab == index ? AppleToken.actionBlue : AppleToken.secondaryText)
+        .foregroundStyle(tab == index ? AppleToken.actionBlue : AppleToken.ink)
     }
 }
 
@@ -154,7 +154,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppleToken.spacing12) {
             HStack {
-                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(AppleToken.ink)
+                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -324,10 +324,10 @@ struct ChatView: View {
                 .liquidGlassCircle()
                 .accessibilityLabel(prefs.t("打开侧边栏", "Open sidebar"))
                 Spacer()
-                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(AppleToken.ink)
+                Text("Mobile DeepSeek Harness").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
                 Spacer()
                 Button(action: onNewConversation) {
-                    Label(prefs.t("新对话", "New chat"), systemImage: "square.and.pencil")
+                    Image(systemName: "square.and.pencil")
                         .font(AppleToken.bodyFont)
                         .foregroundStyle(AppleToken.actionBlue)
                         .padding(.horizontal, 12)
@@ -427,8 +427,7 @@ struct ChatView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button(prefs.t("完成", "Done")) { isInputFocused = false }
+                                Button(prefs.t("完成", "Done")) { isInputFocused = false }
             }
         }
         .onAppear {
@@ -521,7 +520,7 @@ struct TasksView: View {
                 Text(prefs.t("任务", "Tasks"))
                     .font(AppleToken.titleFont)
                     .foregroundStyle(AppleToken.ink)
-                    .padding(.top, AppleToken.spacing17)
+                    .padding(.top, AppleToken.spacing32)
                 GlassSegmentedControl(selection: $filter, options: TaskFilter.allCases, title: { $0.title(prefs: prefs) }, icon: { option in
                     switch option {
                     case .all: return "list.bullet"
@@ -587,7 +586,7 @@ struct SettingsView: View {
                 Text(prefs.t("设置", "Settings"))
                     .font(AppleToken.titleFont)
                     .foregroundStyle(AppleToken.ink)
-                    .padding(.top, AppleToken.spacing17)
+                    .padding(.top, AppleToken.spacing32)
 
                 settingsSection(title: prefs.t("语言", "Language")) {
                     GlassSegmentedControl(
