@@ -10,6 +10,14 @@ struct DSHiOSApp: App {
 struct ContentView: View {
     @State private var tab = 0
     @StateObject private var settings = AppSettings()
+    @StateObject private var agent: AgentLoop
+
+    init() {
+        let settings = AppSettings()
+        _settings = StateObject(wrappedValue: settings)
+        _agent = StateObject(wrappedValue: AgentLoop(client: APIClient(provider: settings.provider, apiKey: settings.apiKey, model: settings.model)))
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -29,6 +37,45 @@ struct ContentView: View {
                     .foregroundStyle(tab == 2 ? .primary : .secondary)
             }
         }
+        .overlay(alignment: .top) {
+            if agent.isRunning {
+                AgentStatusBar(agent: agent)
+                    .padding(.top, 8)
+            }
+        }
+    }
+}
+
+/// Agent 执行时的顶端悬浮状态栏：液态玻璃风格，显示当前步骤和当前动作，带暂停/继续按钮。
+/// 只在任务进行中显示，没有任务时不显示。
+private struct AgentStatusBar: View {
+    @ObservedObject var agent: AgentLoop
+
+    var body: some View {
+        GlassCard {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("DSH 正在执行 · \(agent.currentStepText)")
+                        .font(.subheadline)
+                        .bold()
+                    Text(agent.currentActionText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Spacer()
+                Button(agent.isPaused ? "继续" : "暂停") {
+                    if agent.isPaused {
+                        agent.resume()
+                    } else {
+                        agent.pause()
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+        .padding(.horizontal, 16)
     }
 }
 
