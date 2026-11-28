@@ -42,3 +42,9 @@ DSH 苹果手机版：DeepSeek Harness 的 iPhone Agent。
 
 ## 许可
 本仓库原创代码 MIT License。参考项目 Poki、dsh-Go 各自保留原许可。
+
+## 技术栈
+
+- 原生 SwiftUI + iOS 26 glassEffect（低版本 ultraThinMaterial 回退）为核心。
+- 开源项目 Poki、dsh-Go、DeepSeek Harness 只作思路参考和补充，不直接依赖它们的 UI。
+- UI Kit 自己封装在 Sources/LiquidGlass.swift。
