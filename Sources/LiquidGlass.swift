@@ -51,6 +51,7 @@ public enum AppleToken {
 
 /// 玻璃表面的柔和反光：只做玻璃本身的反光，不是装饰性渐变。
 /// 配合 glassEffect 自带的折射和边缘高光，像苹果原生液态玻璃那样。
+/// 反光只装饰，不占触摸：盖在按钮、输入框、Tab 栏上的反光层不得挡住点按。
 private struct GlassSheen<ShapeType: Shape>: View {
     let shape: ShapeType
     var body: some View {
@@ -64,12 +65,13 @@ private struct GlassSheen<ShapeType: Shape>: View {
             endPoint: .bottom
         )
         .clipShape(shape)
+        .allowsHitTesting(false)
     }
 }
 
 /// 全 App 统一用苹果液态玻璃风格：iOS 26+ 用 glassEffect，旧版用 ultraThinMaterial 兜底。
 /// 折射、反光、边缘高光、悬浮、流畅动画，不是单纯毛玻璃。
-/// chrome 上不加阴影，不加装饰性渐变。
+/// chrome 上不加阴影，不加装饰性渐变。描边和高光层不占触摸。
 public struct LiquidGlassModifier: ViewModifier {
     public var cornerRadius: CGFloat = AppleToken.radiusLG
     public init(cornerRadius: CGFloat = AppleToken.radiusLG) { self.cornerRadius = cornerRadius }
@@ -78,12 +80,13 @@ public struct LiquidGlassModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             content
                 .glassEffect(.regular.tint(.white.opacity(0.08)), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: shape))
         } else {
             content
                 .background(.ultraThinMaterial, in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .background(AppleToken.white.opacity(0.55), in: shape)
+                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: shape))
         }
     }
@@ -95,29 +98,34 @@ public struct LiquidGlassCapsuleModifier: ViewModifier {
         if #available(iOS 26.0, *) {
             content
                 .glassEffect(.regular.tint(.white.opacity(0.10)), in: Capsule())
-                .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: Capsule()))
         } else {
             content
                 .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .background(AppleToken.white.opacity(0.55), in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: Capsule()))
         }
     }
 }
 
+/// 小鲸鱼圆盘：液态玻璃圆盘，不是纯灰圆盘。
+/// iOS 26+ 用更亮的 glass tint，旧版在 ultraThinMaterial 后面垫一层白底，
+/// 再加更亮的边缘高光（白 0.6），让圆盘在 #f5f5f7 画布上仍有折射和边缘高光。
 public struct LiquidGlassCircleModifier: ViewModifier {
     public init() {}
     public func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content
-                .glassEffect(.regular.tint(.white.opacity(0.10)), in: Circle())
-                .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .glassEffect(.regular.tint(.white.opacity(0.22)), in: Circle())
+                .overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: Circle()))
         } else {
             content
                 .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 0.5))
+                .background(AppleToken.white.opacity(0.85), in: Circle())
+                .overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 0.5).allowsHitTesting(false))
                 .overlay(GlassSheen(shape: Circle()))
         }
     }
@@ -164,7 +172,7 @@ public struct ApplePrimaryButtonStyle: ButtonStyle {
                 label.background(AppleToken.actionBlue, in: Capsule())
             }
         }
-        .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5))
+        .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
         .overlay(GlassSheen(shape: Capsule()))
         .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
@@ -186,7 +194,7 @@ public struct AppleSecondaryButtonStyle: ButtonStyle {
                 label.background(AppleToken.pearl, in: Capsule())
             }
         }
-        .overlay(Capsule().stroke(AppleToken.hairline, lineWidth: 0.5))
+        .overlay(Capsule().stroke(AppleToken.hairline, lineWidth: 0.5).allowsHitTesting(false))
         .overlay(GlassSheen(shape: Capsule()))
         .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
@@ -234,17 +242,20 @@ public struct GlassNavBar: View {
     }
 }
 
+/// 搜索框：白底 + 墨色图标和墨色文字，不再是浅灰玻璃上配浅灰字。
+/// 注意：聊天页已不再用搜索框（原来 searchText 从未被用来过滤），保留此组件供以后用。
 public struct GlassSearchBar: View {
     @Binding var text: String
     public init(text: Binding<String>) { _text = text }
     public var body: some View {
         HStack(spacing: AppleToken.spacing8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(AppleToken.secondaryText)
+            Image(systemName: "magnifyingglass").foregroundStyle(AppleToken.ink)
             TextField("搜索", text: $text)
                 .font(AppleToken.bodyFont)
                 .foregroundStyle(AppleToken.ink)
         }
         .padding(.horizontal, AppleToken.spacing17).padding(.vertical, AppleToken.spacing12)
+        .background(AppleToken.white.opacity(0.92), in: Capsule())
         .liquidGlassCapsule()
     }
 }
