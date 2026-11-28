@@ -121,7 +121,7 @@ struct ContentView: View {
     @ViewBuilder
     private func tabButton(index: Int, title: String, icon: String) -> some View {
         Button(action: { withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { tab = index } }) {
-            VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)) Text(title).font(AppleToken.captionFont) }
+            VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)); Text(title).font(AppleToken.captionFont) }
                 .font(AppleToken.bodyFont)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
