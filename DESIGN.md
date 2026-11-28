@@ -1,7 +1,7 @@
 # Mobile DeepSeek Harness 设计文档
 
 ## 目标
-做一个能在 iPhone 上跑的 DSH 风格 Agent：用户说一句话，模型看屏幕、规划、执行，直到做完。第一版先把聊天、API 接入、Agent 循环、动作模型、确认机制做通，跨 App 真实操控已按 Poki 的架构接上（WebDriverAgent 本机回环通道 + 设置页真实检测），详见 docs/PAIRING.md。
+做一个能在 iPhone 上跑的 DSH 风格 Agent：用户说一句话，模型看屏幕、规划、执行，直到做完。第一版先把聊天、API 接入、Agent 循环、动作模型、确认机制做通，跨 App 真实操控已按 Poki 的架构接上（WebDriverAgent 本机回环通道 + 配对页真实检测），详见 docs/PAIRING.md。
 
 ## 参考
 - Poki（JossphZhou/poki）：iPhone 上读屏、点按、输入；安装一次后独立跑；锁屏和灵动岛会停下来等确认；支持 ChatGPT Plus/Pro、Anthropic、OpenAI、Gemini、DeepSeek、OpenRouter、OpenAI 兼容服务。
@@ -23,11 +23,12 @@
 ## 界面
 - 聊天页：发任务、看 Agent 每一步在干什么、点确认/取消。
 - 任务页：进行中和已完成的任务、每一步的截图和结果。
+- 配对页（底部导航栏第 3 项，v0.1.6 从设置页移出来）：Poki 配对每一步的真实状态，DDI 按本机 iOS 版本给下载与挂载步骤。
 - 设置页：Base URL、API Key、模型、确认等级、清空记录。
 
 ## 液态玻璃风格
 整体软件风格全部用苹果液态玻璃风格：iOS 26+ 用 glassEffect，要求 iOS 26；悬浮胶囊 Tab Bar、顶部导航、玻璃按钮、玻璃卡片、玻璃搜索框、玻璃弹窗全部统一；保留品牌色，圆角统一、柔和阴影，支持浅色和深色模式；按压有形变，切换有弹簧动画。
-聊天、任务、设置各界面全部用 Sources/LiquidGlass.swift 里的组件（liquidGlass、liquidGlassCapsule、GlassButtonStyle、GlassCard、GlassTabBar、GlassNavBar、GlassSearchBar），不要只改一部分；后面加 App 界面时也用这些。
+聊天、任务、配对、设置各界面全部用 Sources/LiquidGlass.swift 里的组件（liquidGlass、liquidGlassCapsule、GlassButtonStyle、GlassCard、GlassTabBar、GlassNavBar、GlassSearchBar），不要只改一部分；后面加 App 界面时也用这些。
 
 ## 构建
 project.yml 用 XcodeGen 生成 Xcode 工程，Actions 在 macOS runner 上编译，导出未签名 IPA 到 Artifacts。本地想编需要 Mac + Xcode，iOS 18+。
@@ -54,7 +55,8 @@ project.yml 用 XcodeGen 生成 Xcode 工程，Actions 在 macOS runner 上编�
 - iOS 里直接用系统字体 .system，大小按上面比例换算，不要引入外部字体文件
 
 圆角与间距：
-- 圆角：0 / 5 / 8 / 11 / 18 / 胶囊 9999
+- 圆角（Apple DESIGN.md 原文）：0 / 5 / 8 / 11 / 18 / 胶囊 9999
+- v0.1.6 起 App 内的 token 全部加大（AppleToken）：卡片 24、选中小块 18、弹窗 28、输入栏与导航栏用胶囊，不再用 5 / 8 / 11 / 14 的小圆角
 - 间距：4 / 8 / 12 / 17 / 24 / 32 / 48 / 80
 
 组件原则：
@@ -68,3 +70,12 @@ project.yml 用 XcodeGen 生成 Xcode 工程，Actions 在 macOS runner 上编�
 UI 已按 Apple DESIGN.md 重做，token 见“设计来源：Apple DESIGN.md”一节。Apple token 为底，液态玻璃风格保留：悬浮栏、卡片、按钮、导航、搜索框全部保持液态玻璃，iOS 26+ 用系统 glassEffect（带折射、边缘高光、柔和反光），要求 iOS 26，不做低版本回退；不做成纯扁平的 Apple 网页风。
 
 聊天页顶部有一只小鲸鱼（Sources/WhaleStatusView.swift）：DeepSeek 原图标的鲸鱼造型、DSH 液态玻璃风格；任务运行时上下浮动、眨眼、呼吸，停下来就静止。鲸鱼下面一行小灰字实时显示 Agent 当前状态，如“正在思考…”，直接取 AgentLoop 每一步的 currentActionText；顶端悬浮状态栏保持不变，鲸鱼在聊天页顶部，悬浮栏只在操控时弹在手机顶端，两者不冲突。
+
+## v0.1.6（照 Claude 录屏 + ChatGPT 附件菜单做法 + v0.1.5 实拍反馈）
+
+- 底部导航栏：悬浮在内容上方的深色液态玻璃大胶囊（GlassTabBar 用 Capsule，定高 72），4 项（聊天 / 任务 / 配对 / 设置），图标在上、文字在下；选中项背后是一块更深色的圆角 18 小块（glassEffectID + glassEffectTransition 的玻璃滑块，tint 黑色 28%），不是整个胶囊变色；选中文字白色，未选中墨色。
+- 输入栏：悬浮胶囊，左边“+”、中间输入（占位符“给小鲸鱼发消息…”不变，名字用设置里的名字）、右边麦克风（按住说话）与语音波形按钮（点按开始 / 停止语音输入），发送键直径 36、蓝色玻璃圆；点“+”弹出附件菜单（拍照、相册、文件），菜单本身是液态玻璃大圆角卡片（圆角 28）。
+- 聊天首页：内容居中，圆形吉祥物在中间偏上，下面是问候语，大量留白，不顶满屏幕；圆形吉祥物、名字、问候语、说明文字全部居中对齐（v0.1.5 实拍里它们靠左对齐）。
+- 重叠修复（v0.1.5 实拍：导航栏胶囊盖住输入框，占位文字和发送键从导航栏后面透出来）：根因是 v0.1.5 用 `.safeAreaInset` 在内容区底部留空间，但它只改安全区、不改 VStack 的布局高度，输入栏仍贴在屏幕底部。v0.1.6 改成各页根视图用 `.padding(.bottom)` 做布局预留——聊天页 96（输入栏在上、导航栏在下，中间留 16 空隙）、任务 / 配对 / 设置页 88；消息列表在输入栏上方、底部留白 32，聊天内容不被输入栏和导航栏任何一个盖住。键盘仍不顶导航栏（导航栏用 `.overlay(alignment: .bottom)` 固定在屏幕底部）。
+- 圆角：卡片 24、选中小块 18、弹窗 28、胶囊全圆角，不要小圆角。
+- 真操控：配对页新增“信任此电脑”一步（已配对 / 未配对单独列出），DDI 一步按本机 iOS 版本生成真实可用的下载与挂载办法（装对应版本 Xcode、Xcode 首次连机自动下载到 `/Library/Developer/DeveloperDiskImages/iOS_DDI/Restore`、再用 Poki 的 `prepare-device` 挂载），详见 docs/PAIRING.md 第 3.5、3.6 节。
