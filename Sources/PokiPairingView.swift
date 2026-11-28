@@ -1,6 +1,8 @@
 // 设置页配对界面：用 PokiPairingModel 渲染，每步显示真实状态。
 // 分开写“电脑上做”和“手机设置里做”；做不到真检测的步骤标明
 // “手动确认·未由系统验证”，绝不打勾冒充；本 IPA 仍做不到的环节单独列出。
+// v0.1.6：DDI 一步下面展开按本机 iOS 版本生成的下载与挂载步骤
+// （DeveloperDiskImageGuide.ddiDownloadSteps）；“重新检测”改成液态玻璃胶囊按钮。
 import SwiftUI
 
 public struct PokiPairingView: View {
@@ -38,7 +40,7 @@ public struct PokiPairingView: View {
                 } label: {
                     Label("重新检测", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(AppleSecondaryButtonStyle())
                 .disabled(model.isRefreshing)
                 if let last = model.lastRefreshAt {
                     Text("上次检测：\(last, format: .dateTime.month().day().hour().minute())")
@@ -83,6 +85,19 @@ public struct PokiPairingView: View {
             Text(step.whereToDo)
                 .font(AppleToken.footnoteFont)
                 .foregroundStyle(AppleToken.actionBlue)
+            if step.id == "ddi" {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(model.ddiDownloadSteps, id: \.self) { guideStep in
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("·")
+                            Text(guideStep)
+                        }
+                        .font(AppleToken.footnoteFont)
+                        .foregroundStyle(AppleToken.secondaryText)
+                    }
+                }
+                .padding(.top, 4)
+            }
             if let note = step.note {
                 Text(note)
                     .font(AppleToken.footnoteFont)
@@ -135,6 +150,8 @@ public struct PokiPairingView: View {
                 .foregroundStyle(AppleToken.secondaryText)
             }
         }
+        .padding(AppleToken.spacing12)
+        .liquidGlassCard()
     }
 
     private var limitations: [String] {
