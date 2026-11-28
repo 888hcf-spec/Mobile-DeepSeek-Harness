@@ -227,7 +227,8 @@ struct SidebarView: View {
             Spacer()
         }
         .padding(AppleToken.spacing17)
-        .frame(width: 300, maxHeight: .infinity)
+        .frame(width: 300)
+        .frame(maxHeight: .infinity)
         .background(.ultraThinMaterial)
         .overlay(alignment: .trailing) { Rectangle().fill(AppleToken.hairline).frame(width: 0.5) }
     }
