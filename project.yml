@@ -2,7 +2,7 @@ name: DSH
 options:
   bundleIdPrefix: com.888hcf-spec
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
 targets:
   DSH:
     type: application
@@ -11,13 +11,13 @@ targets:
       - path: Sources
       - path: App
     settings:
-      PRODUCT_NAME: DSH
+      PRODUCT_NAME: Mobile DeepSeek Harness
       PRODUCT_BUNDLE_IDENTIFIER: com.888hcf-spec.dsh
       INFOPLIST_FILE: App/Info.plist
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       SWIFT_VERSION: "5.0"
-      IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
       TARGETED_DEVICE_FAMILY: "1"
       CODE_SIGN_STYLE: Manual
       CODE_SIGNING_ALLOWED: "NO"
