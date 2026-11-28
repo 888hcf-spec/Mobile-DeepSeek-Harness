@@ -32,5 +32,7 @@
 	<string>DSH 需要拍照或扫码时使用相机。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>DSH 需要语音输入时使用麦克风。</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>DSH 需要把你按住说话的声音转成文字发出去。</string>
 </dict>
 </plist>
