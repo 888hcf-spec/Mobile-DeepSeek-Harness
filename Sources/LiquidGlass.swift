@@ -167,3 +167,25 @@ public struct AppleSecondaryButtonStyle: ButtonStyle {
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
+
+/// 底部液态玻璃标签栏容器：把一组标签按钮放进一个 GlassEffectContainer，
+/// 选中药丸用 glassEffectID + glassEffectTransition(.matchedGeometry) 在按钮之间变形移动。
+/// 容器 spacing 与内部 HStack 间距相同（文档做法）；轨道只用一层 liquidGlassCapsule。
+/// DESIGN.md 里计划的 GlassTabBar 一直未实现，DSHiOSApp.swift 在用它，之前编不过，这里按文档做法补上。
+public struct GlassTabBar<Content: View>: View {
+    private let content: Content
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        HStack(spacing: 0) {
+            GlassEffectContainer(spacing: 0) {
+                content
+            }
+        }
+        .padding(4)
+        .liquidGlassCapsule()
+    }
+}
