@@ -65,7 +65,7 @@ public struct PokiPairingView: View {
     }
 
     @ViewBuilder
-    private func stepRow(_ step: PairingStep) -> some View {
+    private func stepRow(_ step: PokiPairingStep) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 statusIcon(step.status)
@@ -113,7 +113,7 @@ public struct PokiPairingView: View {
     }
 
     @ViewBuilder
-    private func manualNote(_ step: PairingStep) -> some View {
+    private func manualNote(_ step: PokiPairingStep) -> some View {
         if let confirmed = step.manualConfirmedAt {
             Text("手动确认于 \(confirmed, format: .dateTime.month().day().hour().minute())，未由系统验证")
                 .font(AppleToken.captionFont)
