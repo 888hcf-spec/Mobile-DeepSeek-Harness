@@ -1,4 +1,15 @@
 // 原生 API 为核心，不依赖第三方 UI 库。
+// 液态玻璃做法只按 Apple 官方文档《将 Liquid Glass 应用于自定义视图》：
+// https://developer.apple.com/cn/documentation/swiftui/applying-liquid-glass-to-custom-views
+// 要点：glassEffect(_:in:) 是唯一入口，默认 Glass.regular、默认形状是 Capsule；
+// 大组件用 .rect(cornerRadius:) 而不用 Capsule/Circle；tint 只用来突显；
+// 只有要响应触摸/指针的自定义组件才加 .interactive()；
+// 多个玻璃效果放进一个 GlassEffectContainer(spacing: 与布局间距相同)，让形状融合与变形；
+// 过渡用 glassEffectID(_:in:) + glassEffectTransition(.matchedGeometry)；
+// glassEffect 放在影响外观的其他修饰符之后；不要每处都建容器、不要滥用效果。
+// 本文件已删掉之前自绘的假玻璃：GlassSheen 高光层、白色描边 overlay、
+// ultraThinMaterial 回退。玻璃的折射与高光由 glassEffect 本身提供，不再手绘。
+// 要求 iOS 26（project.yml 的部署目标已是 26.0），不再写 #available 回退。
 // 设计 token 见 DESIGN.md「设计来源：Apple DESIGN.md」一节：
 // Apple token 为底，液态玻璃风格保留，不做成纯扁平的 Apple 网页风。
 import SwiftUI
@@ -34,14 +45,12 @@ public enum AppleToken {
     public static let secondaryText = Color(red: 122.0 / 255.0, green: 122.0 / 255.0, blue: 122.0 / 255.0) // 文字次要 #7a7a7a
     public static let separator = Color(red: 240.0 / 255.0, green: 240.0 / 255.0, blue: 240.0 / 255.0) // 分隔线 #f0f0f0
     public static let hairline = Color(red: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0) // 细线 #e0e0e0
-
     // MARK: - 圆角：0 / 5 / 8 / 11 / 18 / 胶囊
     public static let radius0: CGFloat = 0
     public static let radiusXS: CGFloat = 5
     public static let radiusSM: CGFloat = 8
     public static let radiusMD: CGFloat = 11
     public static let radiusLG: CGFloat = 18
-
     // MARK: - 间距：4 / 8 / 12 / 17 / 24 / 32 / 48 / 80
     public static let spacing4: CGFloat = 4
     public static let spacing8: CGFloat = 8
@@ -51,7 +60,6 @@ public enum AppleToken {
     public static let spacing32: CGFloat = 32
     public static let spacing48: CGFloat = 48
     public static let spacing80: CGFloat = 80
-
     // MARK: - 字体：系统字体 .system，不引入外部字体文件
     // 网页 56px 大标题 / 40px 标题 / 17px 正文，按 iOS 比例换算为 34 / 28 / 17pt。
     public static let displayTitleFont = Font.system(size: 34, weight: .semibold, design: .default)
@@ -62,101 +70,54 @@ public enum AppleToken {
     public static let captionFont = Font.system(size: 12, weight: .regular, design: .default)
 }
 
-/// 玻璃表面的柔和反光：只做玻璃本身的反光，不是装饰性渐变。
-/// 配合 glassEffect 自带的折射和边缘高光，像苹果原生液态玻璃那样。
-/// 反光只装饰，不占触摸：盖在按钮、输入框、Tab 栏上的反光层不得挡住点按。
-private struct GlassSheen<ShapeType: Shape>: View {
-    let shape: ShapeType
+// MARK: - 液态玻璃修饰器（只用官方 glassEffect）
 
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .white.opacity(0.22), location: 0),
-                .init(color: .white.opacity(0.05), location: 0.45),
-                .init(color: .white.opacity(0.0), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .clipShape(shape)
-        .allowsHitTesting(false)
-    }
-}
-
-/// 全 App 统一用苹果液态玻璃风格：iOS 26+ 用 glassEffect，旧版用 ultraThinMaterial 兜底。
-/// 折射、反光、边缘高光、悬浮、流畅动画，不是单纯毛玻璃。
-/// chrome 上不加阴影，不加装饰性渐变。描边和高光层不占触摸。
+/// 卡片、面板、输入框：大组件用圆角矩形，不用 Capsule/Circle。
+/// 不加 tint、不加 interactive——静态面板不需要触摸响应。
 public struct LiquidGlassModifier: ViewModifier {
-    public var cornerRadius: CGFloat = AppleToken.radiusLG
-    public init(cornerRadius: CGFloat = AppleToken.radiusLG) { self.cornerRadius = cornerRadius }
-
+    public let cornerRadius: CGFloat
+    public let tint: Color?
+    public init(cornerRadius: CGFloat = AppleToken.radiusLG, tint: Color? = nil) {
+        self.cornerRadius = cornerRadius
+        self.tint = tint
+    }
     public func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.regular.tint(.white.opacity(0.08)), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(AppleToken.white.opacity(0.55), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        }
+        let glass: Glass = tint.map { .regular.tint($0) } ?? .regular
+        // 按文档：glassEffect 放在影响外观的其他修饰符之后，这里是最后一步。
+        content.glassEffect(glass, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }
 
+/// 按钮、胶囊药丸：默认形状就是 Capsule，加 .interactive()，与标准玻璃按钮的响应一致。
 public struct LiquidGlassCapsuleModifier: ViewModifier {
     public init() {}
-
     public func body(content: Content) -> some View {
-        let shape = Capsule()
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.regular.tint(.white.opacity(0.08)), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(AppleToken.white.opacity(0.55), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        }
+        content.glassEffect(.regular.interactive(), in: Capsule())
     }
 }
 
-/// 小鲸鱼圆盘：液态玻璃圆盘，不是纯灰圆盘。
-/// iOS 26+ 用更亮的 glass tint，旧版在 ultraThinMaterial 后面垫一层白底，
-/// 再加更亮的边缘高光（白 0.6），让圆盘在 #f5f5f7 画布上仍有折射和边缘高光。
+/// 圆形图标按钮、小鲸鱼圆盘：Circle 形状，加 .interactive()。
 public struct LiquidGlassCircleModifier: ViewModifier {
     public init() {}
-
     public func body(content: Content) -> some View {
-        let shape = Circle()
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(.regular.tint(.white.opacity(0.18)), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.6), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(AppleToken.white.opacity(0.55), in: shape)
-                .overlay(shape.stroke(.white.opacity(0.6), lineWidth: 0.5).allowsHitTesting(false))
-                .overlay(GlassSheen(shape: shape))
-        }
+        content.glassEffect(.regular.interactive(), in: Circle())
     }
 }
 
 public extension View {
-    func liquidGlass(cornerRadius: CGFloat = AppleToken.radiusLG) -> some View {
+    /// 大组件玻璃：卡片、面板、输入框、导航栏、侧边栏。默认圆角 18。
+    func liquidGlass(cornerRadius: CGFloat = AppleToken.radiusLG, tint: Color? = nil) -> some View {
+        modifier(LiquidGlassModifier(cornerRadius: cornerRadius, tint: tint))
+    }
+    /// 与 liquidGlass 相同语义的卡片别名，调用处读起来更明确。
+    func liquidGlassCard(cornerRadius: CGFloat = AppleToken.radiusLG) -> some View {
         modifier(LiquidGlassModifier(cornerRadius: cornerRadius))
     }
+    /// 胶囊按钮/药丸（可交互）。
     func liquidGlassCapsule() -> some View {
         modifier(LiquidGlassCapsuleModifier())
     }
+    /// 圆形按钮/圆盘（可交互）。
     func liquidGlassCircle() -> some View {
         modifier(LiquidGlassCircleModifier())
     }
@@ -164,202 +125,45 @@ public extension View {
     func appleCanvasBackground() -> some View {
         background(AppleToken.canvas)
     }
-    /// 标题字距收紧（网页 -0.28px）。
+    /// 标题字距紧缩（网页 -0.28px）。
     func appleTitleTracking() -> some View {
         tracking(-0.28)
     }
-    /// 正文字距收紧（网页 -0.374px）。
+    /// 正文字距紧缩（网页 -0.374px）。
     func appleBodyTracking() -> some View {
         tracking(-0.374)
     }
 }
 
+// MARK: - 按钮样式（只用官方玻璃 + tint，不再手绘描边/高光）
+
 /// 苹果液态玻璃风格的主按钮：蓝色，胶囊。
+/// tint 用来突显（文档做法），interactive 给出与标准玻璃按钮相同的按压响应。
 public struct ApplePrimaryButtonStyle: ButtonStyle {
     public init() {}
-
     public func makeBody(configuration: Configuration) -> some View {
-        let label = configuration.label
+        configuration.label
             .font(AppleToken.headlineFont)
             .foregroundStyle(.white)
             .padding(.horizontal, AppleToken.spacing24)
             .padding(.vertical, AppleToken.spacing12)
-        Group {
-            if #available(iOS 26.0, *) {
-                label.glassEffect(.regular.tint(AppleToken.actionBlue.opacity(0.9)), in: Capsule())
-            } else {
-                label.background(AppleToken.actionBlue, in: Capsule())
-            }
-        }
-        .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5).allowsHitTesting(false))
-        .overlay(GlassSheen(shape: Capsule()))
-        .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+            .glassEffect(.regular.tint(AppleToken.actionBlue.opacity(0.9)).interactive(), in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
 /// 苹果液态玻璃风格的次按钮：珍珠白底，细线描边。
 public struct AppleSecondaryButtonStyle: ButtonStyle {
     public init() {}
-
-    public func makeBody(configuration: Configuration) -> some View {
-        let label = configuration.label
-            .font(AppleToken.bodyFont)
-            .foregroundStyle(AppleToken.ink)
-            .padding(.horizontal, AppleToken.spacing17)
-            .padding(.vertical, AppleToken.spacing12)
-        Group {
-            if #available(iOS 26.0, *) {
-                label.glassEffect(.regular.tint(.white.opacity(0.85)), in: Capsule())
-            } else {
-                label.background(AppleToken.pearl, in: Capsule())
-            }
-        }
-        .overlay(Capsule().stroke(AppleToken.hairline, lineWidth: 0.5).allowsHitTesting(false))
-        .overlay(GlassSheen(shape: Capsule()))
-        .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
-    }
-}
-
-/// 液态玻璃风格的通用按钮：胶囊形液态玻璃，不是纯灰圆角矩形。
-public struct GlassButtonStyle: ButtonStyle {
-    public init() {}
-
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(AppleToken.bodyFont)
             .foregroundStyle(AppleToken.ink)
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.vertical, AppleToken.spacing12)
-            .liquidGlassCapsule()
+            .glassEffect(.regular.tint(AppleToken.pearl.opacity(0.9)).interactive(), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
-    }
-}
-
-/// 卡片：液态玻璃圆角矩形，不是纯白圆角矩形。
-public struct GlassCard<Content: View>: View {
-    let content: Content
-
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
-
-    public var body: some View {
-        content
-            .padding(AppleToken.spacing17)
-            .foregroundStyle(AppleToken.ink)
-            .liquidGlass(cornerRadius: AppleToken.radiusLG)
-    }
-}
-
-/// 底部 Tab 栏：液态玻璃胶囊。内容由调用方提供（聊天 / 任务 / 设置）。
-public struct GlassTabBar<Content: View>: View {
-    let content: Content
-
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
-
-    public var body: some View {
-        HStack { content }
-            .padding(.horizontal, AppleToken.spacing24)
-            .padding(.vertical, AppleToken.spacing12)
-            .liquidGlassCapsule()
-            .padding(.horizontal, AppleToken.spacing17)
-            .padding(.bottom, AppleToken.spacing8)
-    }
-}
-
-/// 导航栏：液态玻璃胶囊。
-public struct GlassNavBar: View {
-    let title: String
-
-    public init(title: String) { self.title = title }
-
-    public var body: some View {
-        Text(title)
-            .font(AppleToken.headlineFont)
-            .appleTitleTracking()
-            .foregroundStyle(AppleToken.ink)
-            .padding(.horizontal, AppleToken.spacing17)
-            .padding(.vertical, AppleToken.spacing8)
-            .liquidGlassCapsule()
-    }
-}
-
-/// 搜索框：白底 + 墨色图标和墨色文字，不再是浅灰玻璃上配浅灰字。
-/// 注意：聊天页已不再用搜索框（原来 searchText 从未被用来过滤），保留此组件供以后用。
-public struct GlassSearchBar: View {
-    @Binding var text: String
-
-    public init(text: Binding<String>) { self._text = text }
-
-    public var body: some View {
-        HStack(spacing: AppleToken.spacing8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(AppleToken.ink)
-            TextField("搜索", text: $text)
-                .font(AppleToken.bodyFont)
-                .foregroundStyle(AppleToken.ink)
-        }
-        .padding(.horizontal, AppleToken.spacing17)
-        .padding(.vertical, AppleToken.spacing12)
-        .background(AppleToken.white.opacity(0.92), in: Capsule())
-        .liquidGlassCapsule()
-    }
-}
-
-/// 底部弹窗：液态玻璃大圆角矩形，标题 + 关闭按钮 + 内容。
-public struct GlassSheet<Content: View>: View {
-    let title: String
-    let onClose: () -> Void
-    let content: Content
-
-    public init(title: String, onClose: @escaping () -> Void, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.onClose = onClose
-        self.content = content()
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: AppleToken.spacing12) {
-            HStack {
-                Text(title).font(AppleToken.headlineFont).foregroundStyle(AppleToken.ink)
-                Spacer()
-                Button(action: onClose) { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(AppleSecondaryButtonStyle())
-            }
-            content
-        }
-        .padding(AppleToken.spacing17)
-        .liquidGlass(cornerRadius: AppleToken.radiusLG)
-    }
-}
-
-/// 按钮：三种风格。
-/// primary 蓝色胶囊，secondary 珍珠白底，glass 液态玻璃胶囊。
-public struct GlassButton: View {
-    public enum Kind {
-        case primary
-        case secondary
-        case glass
-    }
-
-    let title: String
-    let kind: Kind
-    let action: () -> Void
-
-    public init(_ title: String, kind: Kind = .primary, action: @escaping () -> Void) {
-        self.title = title
-        self.kind = kind
-        self.action = action
-    }
-
-    public var body: some View {
-        switch kind {
-        case .primary:
-            Button(title, action: action).buttonStyle(ApplePrimaryButtonStyle())
-        case .secondary:
-            Button(title, action: action).buttonStyle(AppleSecondaryButtonStyle())
-        case .glass:
-            Button(title, action: action).buttonStyle(GlassButtonStyle())
-        }
     }
 }
