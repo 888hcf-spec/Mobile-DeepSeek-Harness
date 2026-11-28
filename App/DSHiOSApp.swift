@@ -710,56 +710,8 @@ struct SettingsView: View {
                     )
                 }
 
-                settingsSection(title: prefs.t("配对设置：用 Poki 的方法操控 iPhone", "Pairing: control iPhone like Poki")) {
-                    HStack {
-                        Text(prefs.t("已完成", "Done") + " \(prefs.pairingCompletedCount)/\(pairingSteps.count)")
-                            .font(AppleToken.bodyFont)
-                            .foregroundStyle(AppleToken.ink)
-                        Spacer()
-                        if prefs.pairingAllDone {
-                            Text(prefs.t("已全部完成", "All done"))
-                                .font(AppleToken.footnoteFont)
-                                .foregroundStyle(AppleToken.actionBlue)
-                        }
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(pairingSteps) { step in
-                            Capsule()
-                                .fill(prefs.pairingDone(step.id) ? AppleToken.actionBlue : Color.gray.opacity(0.25))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 8)
-                        }
-                    }
-                    ForEach(pairingSteps) { step in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: AppleToken.spacing8) {
-                                Text("\(step.id + 1)")
-                                    .font(AppleToken.bodyFont)
-                                    .foregroundStyle(Color.white)
-                                    .frame(width: 24, height: 24)
-                                    .background(AppleToken.actionBlue, in: Circle())
-                                Text(step.title(prefs: prefs))
-                                    .font(AppleToken.bodyFont)
-                                    .foregroundStyle(AppleToken.ink)
-                                Spacer()
-                                GlassCheckButton(isDone: Binding(get: { prefs.pairingDone(step.id) }, set: { prefs.setPairingDone(step.id, $0) }))
-                            }
-                            Text(step.detail(prefs: prefs))
-                                .font(AppleToken.footnoteFont)
-                                .foregroundStyle(AppleToken.secondaryText)
-                                .padding(.leading, 32)
-                            Text(prefs.pairingDone(step.id) ? prefs.t("已完成", "Done") : prefs.t("未完成", "Not done"))
-                                .font(AppleToken.footnoteFont)
-                                .foregroundStyle(prefs.pairingDone(step.id) ? AppleToken.actionBlue : AppleToken.secondaryText)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .liquidGlassCapsule()
-                                .padding(.leading, 32)
-                        }
-                        if step.id < pairingSteps.count - 1 { Divider() }
-                    }
-                }
-            }
+                PokiPairingView()
+            }                    
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.bottom, AppleToken.spacing24)
         }
