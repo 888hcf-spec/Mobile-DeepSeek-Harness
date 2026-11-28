@@ -147,7 +147,7 @@ public struct ApplePrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.horizontal, AppleToken.spacing24)
             .padding(.vertical, AppleToken.spacing12)
-            .glassEffect(.regular.tint(AppleToken.actionBlue.opacity(0.9)).interactive(), in: Capsule())
+            .glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
@@ -162,7 +162,7 @@ public struct AppleSecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(AppleToken.ink)
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.vertical, AppleToken.spacing12)
-            .glassEffect(.regular.tint(AppleToken.pearl.opacity(0.9)).interactive(), in: Capsule())
+            .glassEffect(.regular.tint(AppleToken.pearl).interactive(), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
     }
@@ -170,7 +170,7 @@ public struct AppleSecondaryButtonStyle: ButtonStyle {
 
 /// 底部液态玻璃标签栏容器：把一组标签按钮放进一个 GlassEffectContainer，
 /// 选中药丸用 glassEffectID + glassEffectTransition(.matchedGeometry) 在按钮之间变形移动。
-/// 不透明通栏：底色不透出下面的文字，顶部细线分隔，内容区底部由 safeAreaInset 留出高度。
+/// 悬浮胶囊：真玻璃圆角矩形外壳（不是不透明通栏，没有分隔线），内容区底部由 ContentView 的 overlay + 透明占位留出高度。
 /// DESIGN.md 里计划的 GlassTabBar 一直未实现，DSHiOSApp.swift 在用它，之前编不过，这里按文档做法补上。
 public struct GlassTabBar<Content: View>: View {
     private let content: Content
@@ -181,11 +181,11 @@ public struct GlassTabBar<Content: View>: View {
 
     public var body: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 0) {
+            GlassEffectContainer(spacing: 0) { HStack(spacing: 0) {
                 content
             }
         }
-        .padding(4)
-        .background(Color(.systemBackground)).overlay(alignment: .top) { Divider() }
+        }.padding(4)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
