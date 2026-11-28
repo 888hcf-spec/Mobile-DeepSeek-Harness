@@ -9,6 +9,10 @@
 //   - 回环隧道 10.7.0.1：TCP 直连 10.7.0.1:62078 探测（Network 框架）
 // 不能真检测的：开发者模式、UI Automation、DDI 挂载、USB 信任。
 // Runner 可达可作为间接证据（Runner 只能经开发者服务启动），但不等同于已验证。
+// v0.1.6：新增“信任此电脑”一步（已配对 / 未配对单独列出）；
+// DDI 一步新增 DeveloperDiskImageGuide：按本机 iOS 版本给出真实可用的下载与挂载办法
+// （装对应版本 Xcode、Xcode 首次连机自动下载到 /Library/Developer/DeveloperDiskImages/iOS_DDI/Restore、
+// 再用 Poki 的 prepare-device 挂载），不再只写一句“请下载”。
 // 类型名用 PokiPairingStep：DSHPreferences.swift 里已有旧的演示用 PairingStep，
 // 两者不能重名；旧演示模型在设置页被 PokiPairingView 替换后不再使用。
 import Foundation
@@ -65,6 +69,42 @@ public struct PokiPairingStep: Identifiable {
     }
 }
 
+/// 开发者磁盘镜像（DDI）按版本下载与挂载指南。
+/// 事实依据（Poki 上游 docs/physical-iphone.md）：
+/// - DDI 由 Xcode 提供，Xcode 首次连机时自动下载到 /Library/Developer/DeveloperDiskImages/iOS_DDI/Restore；
+///   Apple 没有提供 DDI 的单独下载链接，不要从不明网站下载镜像。
+/// - Poki 的 prepare-device 只挂载 Mac 上已有的本地镜像，不下载 Apple 文件：
+///   node bin/prepare-device.mjs <设备 UDID>，镜像在别的目录时加 --image /绝对路径/Restore。
+/// - 触摸与文字输入需要 DDI 提供 com.apple.coredevice.displayservice，否则报 display_service_missing；
+///   镜像版本不对会被 Apple 签名服务器拒绝（STATUS=94），Xcode 26.6 的 17F113 镜像因 Cryptex 变体
+///   不符会被拒绝，要换更新的 Xcode 或更新的 Apple 签名 Cryptex 镜像。
+public enum DeveloperDiskImageGuide {
+    /// 本机 iOS 大版本对应的 Xcode 大版本。
+    public static func xcodeVersion(for iOSVersion: String) -> String {
+        let major = Int(iOSVersion.split(separator: ".").first.map(String.init) ?? "") ?? 0
+        switch major {
+        case 27...: return "Xcode 27"
+        case 26: return "Xcode 26"
+        case 18...25: return "Xcode 16"
+        case 17: return "Xcode 15"
+        default: return "与该 iOS 版本同期发布的 Xcode"
+        }
+    }
+
+    /// 按本机 iOS 版本生成的下载与挂载步骤，配对页直接照这个渲染。
+    public static func steps(for iOSVersion: String) -> [String] {
+        let xcode = xcodeVersion(for: iOSVersion)
+        return [
+            "1. 先查手机版本：设置 > 通用 > 关于本机，记下 iOS 版本（本机是 \(iOSVersion)）与内部版本号；DDI 必须与它匹配，版本不对会被 Apple 签名服务器拒绝（STATUS=94）。",
+            "2. 装对应 Xcode：Mac 上从 App Store 或 developer.apple.com/download 装 \(xcode)（iOS 26 用 Xcode 26；iOS 27 用 Xcode 27；iOS 18 用 Xcode 16）。",
+            "3. 取镜像：\(xcode) 首次 USB 连机时会自动把 DDI 下载到 /Library/Developer/DeveloperDiskImages/iOS_DDI/Restore；到该目录确认已有 BuildManifest.plist 与 payloads。Apple 没有提供 DDI 的单独下载链接，不要从不明网站下载镜像。",
+            "4. 挂载：USB 连上 iPhone、解锁后，在 Poki 仓库目录运行 node bin/prepare-device.mjs <设备 UDID>；镜像在别的目录时加 --image /绝对路径/Restore。prepare-device 只挂载本地镜像，不下载 Apple 文件。",
+            "5. 验证：挂载后在本 App 配对页点“重新检测”，Runner 可达且读屏有 AX 树；再试一次点按——若报 display_service_missing，说明 DDI 缺少 com.apple.coredevice.displayservice，换更新的镜像重挂。",
+            "6. 排错：若报“另一镜像已挂载 /System/Developer（17: File exists）”，先退出 Xcode、重启 iPhone、重新 USB 连接再跑；若报 Cryptex 变体不符（Xcode 26.6 的 17F113 镜像），换更新的 Xcode 或更新的 Apple 签名 Cryptex 镜像。"
+        ]
+    }
+}
+
 @MainActor
 public final class PokiPairingModel: ObservableObject {
     @Published public private(set) var steps: [PokiPairingStep] = []
@@ -83,6 +123,11 @@ public final class PokiPairingModel: ObservableObject {
     /// 控制通道是否已通：Runner 可达且读屏成功。Agent 启动前检查这一项。
     public var controlReady: Bool {
         step(id: "runner")?.status == .verified && step(id: "screen")?.status == .verified
+    }
+
+    /// 按本机 iOS 版本生成的 DDI 下载与挂载步骤，配对页在 DDI 一步下面展开显示。
+    public var ddiDownloadSteps: [String] {
+        DeveloperDiskImageGuide.steps(for: UIDevice.current.systemVersion)
     }
 
     public func step(id: String) -> PokiPairingStep? {
@@ -153,7 +198,7 @@ public final class PokiPairingModel: ObservableObject {
             update(id: "loopback", status: .blocked, note: "本 IPA 未内置 packet tunnel（需要 Network Extension 权利），不能从本机自启 Runner；Runner 须在电脑上启动，本 App 再经 127.0.0.1:8100 连接。回环不通不影响已启动的 Runner")
         }
 
-        // 5–7. 只能手动确认的步骤：状态保持，只补一句间接证据提示。
+        // 5–8. 只能手动确认的步骤：状态保持，只补一句间接证据提示。
         for index in updated.indices where updated[index].isManualOnly {
             if runnerOK, updated[index].status == .unverified {
                 updated[index].note = "Runner 已可达，说明开发者服务已启动，可作间接证据，但不等同于系统验证"
@@ -189,7 +234,7 @@ public final class PokiPairingModel: ObservableObject {
 
     private static func loadManualConfirmations(from defaults: UserDefaults) -> [String: Date] {
         var result: [String: Date] = [:]
-        for id in ["developerMode", "uiAutomation", "ddi"] {
+        for id in ["developerMode", "uiAutomation", "ddi", "trust"] {
             let value = defaults.double(forKey: manualKey(stepID: id))
             if value > 0 { result[id] = Date(timeIntervalSince1970: value) }
         }
@@ -207,9 +252,15 @@ public final class PokiPairingModel: ObservableObject {
                 whereToDo: "本 App 自动检测"
             ),
             PokiPairingStep(
+                id: "trust", title: "已点“信任此电脑”", location: .phoneSettings, isManualOnly: true,
+                status: manualStatus(id: "trust"), manualConfirmedAt: manualConfirmations["trust"],
+                detail: "首次 USB 连电脑时手机会弹“信任此电脑？”；公开 API 查不到是否已信任，只能手动确认。Runner 可达是间接证据，但不等同于已验证。",
+                whereToDo: "电脑 USB 连上 iPhone 后，在手机弹窗上点“信任此电脑”，并输入锁屏密码"
+            ),
+            PokiPairingStep(
                 id: "runner", title: "Runner 已安装并运行", location: .computer, isManualOnly: false,
-                detail: "WebDriverAgent Runner 在 127.0.0.1:8100 应答 /status。首次用 USB 连电脑时，需在手机上点“信任此电脑”。",
-                whereToDo: "电脑上安装并启动 Runner，见 docs/PAIRING.md"
+                detail: "WebDriverAgent Runner 在 127.0.0.1:8100 应答 /status。电脑上启动：xcodebuild -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination 'id=<设备 UDID>' test，或用 Poki Setup 安装后启动。",
+                whereToDo: "电脑上安装并启动 Runner，见 docs/PAIRING.md 第 3 节"
             ),
             PokiPairingStep(
                 id: "screen", title: "读屏已通", location: .inApp, isManualOnly: false,
@@ -234,10 +285,10 @@ public final class PokiPairingModel: ObservableObject {
                 whereToDo: "设置 > 开发者 > UI Automation，打开"
             ),
             PokiPairingStep(
-                id: "ddi", title: "开发者磁盘镜像（DDI）已挂载", location: .computer, isManualOnly: true,
+                id: "ddi", title: "开发者磁盘镜像（DDI）已下载并挂载", location: .computer, isManualOnly: true,
                 status: manualStatus(id: "ddi"), manualConfirmedAt: manualConfirmations["ddi"],
-                detail: "触摸与文字输入需要与手机 iOS 版本匹配的 DDI；公开 API 查不到挂载状态，只能手动确认。Runner 可达且能读屏是间接证据。",
-                whereToDo: "电脑上用 Xcode 26 或 Poki 的 prepare-device 挂载 DDI"
+                detail: "触摸与文字输入需要与手机 iOS 版本匹配的 DDI（提供 com.apple.coredevice.displayservice）；公开 API 查不到挂载状态，只能手动确认。Runner 可达且能读屏是间接证据。下面是按本机 iOS 版本生成的真实下载与挂载办法。",
+                whereToDo: "电脑上：装对应版本 Xcode，Xcode 首次连机自动下载 DDI 到 /Library/Developer/DeveloperDiskImages/iOS_DDI/Restore，再用 node bin/prepare-device.mjs <设备 UDID> 挂载；详见下面步骤与 docs/PAIRING.md 第 3.5 节"
             )
         ]
     }
