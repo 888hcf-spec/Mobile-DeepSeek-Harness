@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>DSH</string>
+	<string>Mobile DeepSeek Harness</string>
 	<key>CFBundleName</key>
 	<string>DSH</string>
 	<key>CFBundleExecutable</key>
