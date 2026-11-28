@@ -8,6 +8,7 @@
 // 顶部高光，GlassToggleRow 里的自绘开关，GlassCheckButton 里的描边圆圈。
 // 注意：GlassCheckButton 只是通用勾选控件，不得用来冒充配对验证；
 // 配对状态一律走 Sources/PokiPairing.swift 的真实探测。
+// v0.1.6：圆角全部加大——分段控件选中块圆角 18、轨道圆角 24，不再用 11 / 14 的小圆角。
 //
 // 分段控件重叠修复说明：旧实现把 GlassEffectContainer 直接套在按钮外面、
 // 里面没有 HStack，按钮在容器里竖着叠成一个高椭圆，文字互相重叠、变灰、
@@ -82,13 +83,13 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background {
                         if selection == option {
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill(Color.clear).glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 11, style: .continuous)).glassEffectID("glassSegment", in: namespace).glassEffectTransition(.matchedGeometry)
+                            RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)
+                                .fill(Color.clear).glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("glassSegment", in: namespace).glassEffectTransition(.matchedGeometry)
                                 // 旧的 matchedGeometryEffect 已删：变形由 glassEffectID + glassEffectTransition 负责
                                 // 旧的阴影已删：亮边由 glassEffect 自己画
                         }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -96,10 +97,10 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
         }.padding(3)
         .frame(maxWidth: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.clear).glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            RoundedRectangle(cornerRadius: AppleToken.radiusCard, style: .continuous)
+                .fill(Color.clear).glassEffect(.regular, in: RoundedRectangle(cornerRadius: AppleToken.radiusCard, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppleToken.radiusCard, style: .continuous)
                         .stroke(AppleToken.hairline, lineWidth: 0.5)
                 )
         }
