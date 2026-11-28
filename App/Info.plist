@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.5</string>
+	<string>0.1.6</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -30,6 +30,8 @@
 	<array><string>UIInterfaceOrientationPortrait</string></array>
 	<key>NSCameraUsageDescription</key>
 	<string>M-DSH 需要拍照或扫码时使用相机。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>M-DSH 需要从相册选择图片作为附件。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>M-DSH 需要语音输入时使用麦克风。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
