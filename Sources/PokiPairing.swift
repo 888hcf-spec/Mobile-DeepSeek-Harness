@@ -51,7 +51,7 @@ public struct PokiPairingStep: Identifiable {
     public var lastCheckedAt: Date?
     public var manualConfirmedAt: Date?
 
-    public init(id: String, title: String, detail: String, whereToDo: String, location: PairingLocation, isManualOnly: Bool, status: PairingCheckStatus = .unverified, note: String? = nil, lastCheckedAt: Date? = nil, manualConfirmedAt: Date? = nil) {
+    public init(id: String, title: String, location: PairingLocation, isManualOnly: Bool, status: PairingCheckStatus = .unverified, note: String? = nil, lastCheckedAt: Date? = nil, manualConfirmedAt: Date? = nil, detail: String, whereToDo: String) {
         self.id = id
         self.title = title
         self.detail = detail
