@@ -122,7 +122,7 @@ public final class DSHPreferences: ObservableObject {
 
     public var effectiveGreeting: String {
         greeting.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? t("你好，我是小鲸鱼。想让我帮你做什么？", "Hi, I'm the little whale. What can I do for you?")
+            ? t("你好，我是\(displayName)。想让我帮你做什么？", "Hi, I'm \(displayName). What can I do for you?")
             : greeting
     }
 
