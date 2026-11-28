@@ -31,3 +31,11 @@
 
 ## 构建
 project.yml 用 XcodeGen 生成 Xcode 工程，Actions 在 macOS runner 上编译，导出未签名 IPA 到 Artifacts。本地想编需要 Mac + Xcode，iOS 18+。
+
+## 技术方向
+以苹果原生 API 为核心，开源项目为补充。
+
+- 原生 SwiftUI 获得真正的系统 Liquid Glass：iOS 26+ 用 glassEffect，低版本用 ultraThinMaterial 回退。
+- 第三方开源库只用来补充组件、动画和兼容性，不直接依赖第三方库的 UI。
+- 自己封装一套 UI Kit：GlassButton、GlassCard、GlassTabBar、GlassNavBar、GlassSheet、GlassSearchBar 等，全部在 Sources/LiquidGlass.swift 里，不要直接用第三方库的 UI 组件。
+- 本仓库目前没有引入任何第三方 UI 库，Sources/LiquidGlass.swift 就是这套自己的 UI Kit。
