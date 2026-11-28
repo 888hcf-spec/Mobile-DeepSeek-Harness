@@ -1,10 +1,19 @@
 import SwiftUI
+import PhotosUI
+import UIKit
+import UniformTypeIdentifiers
 
 // UI token 见 DESIGN.md「设计来源：Apple DESIGN.md」一节与 Sources/LiquidGlass.swift 的 AppleToken。
 // 参考 ChatGPT、Claude、Grok、Gemini、Muse（Meta 的 Muse）聊天页共通做法：顶部简洁，
 // 中间是小鲸鱼标志与一行状态小字，不堆灰色大卡片；对方消息用浅色卡片、自己消息用蓝色气泡，
 // 文字用墨色 #1d1d1f、次要文字 #7a7a7a；液态玻璃用在导航栏、输入框、悬浮状态栏、侧边栏与所有滑块。
-// 键盘修复：底部导航栏用 .overlay(alignment: .bottom) 固定在屏幕底部，不被键盘顶上去；内容区底部用透明占位留出导航栏高度。
+// v0.1.6（照 Claude 录屏与 ChatGPT 附件菜单做法）：
+// 底部导航栏是悬浮在内容上方的深色液态玻璃大胶囊，4 项（聊天 / 任务 / 配对 / 设置），
+// 图标在上、文字在下，选中项背后是一块更深色的圆角 18 小块（不是整个胶囊变色）；
+// 输入栏也是悬浮胶囊，左边“+”、中间输入、右边麦克风与语音波形按钮，发送键直径 36；
+// 点“+”弹出附件菜单（拍照、相册、文件），菜单本身是液态玻璃大圆角卡片；
+// 聊天首页内容居中：圆形吉祥物在中间偏上，下面是问候语，大量留白，不顶满屏幕。
+// 键盘修复：底部导航栏用 .overlay(alignment: .bottom) 固定在屏幕底部，不被键盘顶上去；内容区底部用透明占位留出导航栏高度，输入栏与导航栏之间留 20 空隙。
 // 输入框留在内容区、用键盘工具栏（完成按钮）避让，只有输入框和消息列表跟着键盘往上顶。
 // 侧边栏：左滑或点左上角菜单按钮打开，里面是新对话、历史记录、主聊天（设置只留在底部导航栏）。
 
@@ -59,6 +68,8 @@ struct ContentView: View {
                         store.select(conversationID)
                         tab = 0
                     })
+                } else if tab == 2 {
+                    PairingView()
                 } else {
                     SettingsView(settings: settings)
                 }
@@ -68,11 +79,12 @@ struct ContentView: View {
                 GlassTabBar {
                     tabButton(index: 0, title: prefs.t("聊天", "Chat"), icon: "message.fill")
                     tabButton(index: 1, title: prefs.t("任务", "Tasks"), icon: "list.bullet")
-                    tabButton(index: 2, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
+                    tabButton(index: 2, title: prefs.t("配对", "Pairing"), icon: "iphone")
+                    tabButton(index: 3, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
                 }
                 .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 84) } .appleCanvasBackground()
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 96) } .appleCanvasBackground()
             .overlay(alignment: .top) {
                 if agent.isRunning {
                     AgentStatusBar(agent: agent)
@@ -123,20 +135,20 @@ struct ContentView: View {
         Button(action: { withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { tab = index } }) {
             VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)); Text(title).font(AppleToken.captionFont) }
                 .font(AppleToken.bodyFont)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background {
                     if tab == index {
                         Color.clear
-                            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
+                            .glassEffect(.regular.tint(Color.black.opacity(0.28)).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
                     }
                 }
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
         .frame(minWidth: 44, minHeight: 44)
-        .foregroundStyle(tab == index ? AppleToken.actionBlue : AppleToken.ink)
+        .foregroundStyle(tab == index ? Color.white : AppleToken.ink)
     }
 }
 
@@ -176,7 +188,9 @@ struct SidebarView: View {
             .liquidGlassCapsule()
             VStack(spacing: 4) {
                 sidebarOption(index: 0, title: prefs.t("主聊天", "Chat"), icon: "message.fill")
-                // 设置已从侧边栏移除，只留在底部导航栏（v0.1.5）
+                sidebarOption(index: 1, title: prefs.t("任务", "Tasks"), icon: "list.bullet")
+                sidebarOption(index: 2, title: prefs.t("配对", "Pairing"), icon: "iphone")
+                sidebarOption(index: 3, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
             }
             Text(prefs.t("历史记录", "History"))
                 .font(AppleToken.headlineFont)
@@ -212,7 +226,7 @@ struct SidebarView: View {
                         .background {
                             if store.currentID == conversation.id {
                                 Color.clear
-                                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).glassEffectID("historyGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
+                                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("historyGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                             }
                         }
                     }
@@ -229,7 +243,7 @@ struct SidebarView: View {
         .padding(AppleToken.spacing17)
         .frame(width: 300)
         .frame(maxHeight: .infinity)
-        .glassEffect(.regular.interactive(), in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: 24, topTrailingRadius: 24)).ignoresSafeArea()
+        .glassEffect(.regular.interactive(), in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: AppleToken.radiusCard, topTrailingRadius: AppleToken.radiusCard)).ignoresSafeArea()
         .overlay(alignment: .trailing) { Rectangle().fill(AppleToken.hairline).frame(width: 0.5) }
     }
 
@@ -247,7 +261,7 @@ struct SidebarView: View {
             .background {
                 if selectedTab == index {
                     Color.clear
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).glassEffectID("sidebarTabGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("sidebarTabGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                 }
             }
         }
@@ -310,6 +324,12 @@ struct ChatView: View {
     @State private var messages: [ChatMessage] = []
     @State private var isSpeakingReply = false
     @State private var justCompleted = false
+    @State private var showAttachmentMenu = false
+    @State private var showPhotoPicker = false
+    @State private var photoPickerItem: PhotosPickerItem?
+    @State private var showFileImporter = false
+    @State private var showCamera = false
+    @State private var attachments: [String] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -340,94 +360,64 @@ struct ChatView: View {
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.top, AppleToken.spacing8)
 
-            WhaleStatusView(agent: agent, speaking: speech.isSpeaking || isSpeakingReply, justCompleted: justCompleted)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppleToken.spacing12) {
-                    if messages.isEmpty {
-                        Text(prefs.t("你好，我是", "Hi, I'm") + " " + prefs.displayName)
-                            .font(AppleToken.titleFont)
-                            .foregroundStyle(AppleToken.ink)
-                            .padding(.top, AppleToken.spacing24)
-                        Text(prefs.effectiveGreeting)
-                            .font(AppleToken.bodyFont)
-                            .foregroundStyle(AppleToken.secondaryText)
-                        Text(prefs.t("说一个任务，我来做：比如「打开微信，给张三发消息：我到了」", "Tell me a task and I'll do it, for example: \"Open WeChat and message Zhang San: I'm here\""))
-                            .font(AppleToken.bodyFont)
-                            .foregroundStyle(AppleToken.secondaryText)
-                        Text(prefs.t("打开「自动执行」，我会一步步做完。", "Turn on \"Auto-run\" and I'll finish it step by step."))
-                            .font(AppleToken.footnoteFont)
-                            .foregroundStyle(AppleToken.secondaryText)
-                    }
-                    ForEach(messages, id: \.self) { message in
-                        if message.role == "user" {
-                            HStack {
-                                Spacer()
+            if messages.isEmpty {
+                centeredHome
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: AppleToken.spacing12) {
+                        ForEach(messages, id: \.self) { message in
+                            if message.role == "user" {
+                                HStack {
+                                    Spacer()
+                                    Text(message.content)
+                                        .font(AppleToken.bodyFont)
+                                        .foregroundStyle(Color.white)
+                                        .padding(.horizontal, AppleToken.spacing12)
+                                        .padding(.vertical, AppleToken.spacing8)
+                                        .glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                                }
+                            } else {
                                 Text(message.content)
                                     .font(AppleToken.bodyFont)
-                                    .foregroundStyle(Color.white)
-                                    .padding(.horizontal, AppleToken.spacing12)
-                                    .padding(.vertical, AppleToken.spacing8)
-                                    .glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                                    .foregroundStyle(AppleToken.ink)
+                                    .padding(AppleToken.spacing12)
+                                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
                             }
-                        } else {
-                            Text(message.content)
-                                .font(AppleToken.bodyFont)
-                                .foregroundStyle(AppleToken.ink)
-                                .padding(AppleToken.spacing12)
-                                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
                         }
                     }
+                    .padding(.horizontal, AppleToken.spacing17)
+                    .padding(.bottom, AppleToken.spacing24)
                 }
-                .padding(.horizontal, AppleToken.spacing17)
-                .padding(.bottom, AppleToken.spacing24)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
 
-            // 输入框：留在内容区，键盘弹起时跟着往上顶；长按语音按钮说话转文字。
-            HStack(spacing: AppleToken.spacing8) {
-                Button(action: {}) {
-                    Image(systemName: speech.isListening ? "mic.fill" : "mic")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(speech.isListening ? Color.white : AppleToken.actionBlue)
-                        .frame(width: 44, height: 44)
-                        .glassEffect(speech.isListening ? .regular.tint(AppleToken.actionBlue).interactive() : .regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .liquidGlassCircle()
-                .accessibilityLabel(prefs.t("按住说话", "Hold to speak"))
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            if !speech.isListening { speech.startListening(language: prefs.language) }
-                        }
-                        .onEnded { _ in speech.stopListening() }
-                )
-
-                TextField(prefs.t("给 \(prefs.displayName) 发消息…", "Message \(prefs.displayName)…"), text: $inputText)
-                    .font(AppleToken.bodyFont)
-                    .focused($isInputFocused)
-                    .submitLabel(.send)
-                    .onSubmit { send() }
-                    .padding(.horizontal, AppleToken.spacing12)
-                    .frame(height: 44)
-                    .liquidGlassCapsule()
-
-                Button(action: { send() }) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.plain).glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: .circle)
-                .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding(.horizontal, AppleToken.spacing17)
-            .padding(.vertical, AppleToken.spacing8)
+            inputArea
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                                 Button(prefs.t("完成", "Done")) { isInputFocused = false }
+            }
+        }
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoPickerItem, matching: .images)
+        .onChange(of: photoPickerItem?.itemIdentifier) { _ in
+            guard let item = photoPickerItem else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    attachments.append(prefs.t("照片", "Photo") + "（\(data.count / 1024) KB）")
+                } else {
+                    attachments.append(prefs.t("照片", "Photo"))
+                }
+                photoPickerItem = nil
+            }
+        }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result {
+                for url in urls { attachments.append(url.lastPathComponent) }
+            }
+        }
+        .sheet(isPresented: $showCamera) {
+            CameraPicker { _ in
+                attachments.append(prefs.t("照片", "Photo"))
             }
         }
         .onAppear {
@@ -443,6 +433,178 @@ struct ChatView: View {
         }
     }
 
+    /// 聊天首页（照 Claude 录屏）：内容居中，圆形吉祥物在中间偏上，下面是问候语，
+    /// 上下大量留白，不要把内容顶满屏幕；名字用设置里的名字。
+    private var centeredHome: some View {
+        VStack(spacing: AppleToken.spacing24) {
+            Spacer()
+            WhaleStatusView(agent: agent, speaking: speech.isSpeaking || isSpeakingReply, justCompleted: justCompleted)
+            VStack(spacing: AppleToken.spacing12) {
+                Text(prefs.t("你好，我是", "Hi, I'm") + " " + prefs.displayName)
+                    .font(AppleToken.titleFont)
+                    .foregroundStyle(AppleToken.ink)
+                    .multilineTextAlignment(.center)
+                Text(prefs.effectiveGreeting)
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                    .multilineTextAlignment(.center)
+                Text(prefs.t("说一个任务，我来做：比如「打开微信，给张三发消息：我到了」", "Tell me a task and I'll do it, for example: \"Open WeChat and message Zhang San: I'm here\""))
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                    .multilineTextAlignment(.center)
+                Text(prefs.t("打开「自动执行」，我会一步步做完。", "Turn on \"Auto-run\" and I'll finish it step by step."))
+                    .font(AppleToken.footnoteFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppleToken.spacing32)
+    }
+
+    /// 输入区：悬浮胶囊（照 Claude 录屏），与底部导航栏之间留空隙。
+    /// 左边“+”、中间输入、右边麦克风与语音波形按钮、发送键直径 36；
+    /// 输入框留在内容区，键盘弹起时跟着往上顶，不顶导航栏。
+    private var inputArea: some View {
+        VStack(spacing: AppleToken.spacing8) {
+            if !attachments.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: AppleToken.spacing8) {
+                        ForEach(attachments.indices, id: \.self) { index in
+                            HStack(spacing: 4) {
+                                Text(attachments[index])
+                                    .font(AppleToken.footnoteFont)
+                                    .foregroundStyle(AppleToken.ink)
+                                    .lineLimit(1)
+                                Button(action: { attachments.remove(at: index) }) {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(AppleToken.secondaryText)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .liquidGlassCapsule()
+                        }
+                    }
+                }
+            }
+            if showAttachmentMenu {
+                attachmentMenu
+            }
+            HStack(spacing: AppleToken.spacing8) {
+                Button(action: { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { showAttachmentMenu.toggle() } }) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(AppleToken.actionBlue)
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(prefs.t("添加附件", "Add attachment"))
+
+                TextField(prefs.t("给 \(prefs.displayName) 发消息…", "Message \(prefs.displayName)…"), text: $inputText)
+                    .font(AppleToken.bodyFont)
+                    .focused($isInputFocused)
+                    .submitLabel(.send)
+                    .onSubmit { send() }
+                    .frame(height: 44)
+
+                Button(action: {}) {
+                    Image(systemName: speech.isListening ? "mic.fill" : "mic")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(speech.isListening ? Color.white : AppleToken.actionBlue)
+                        .frame(width: 36, height: 36)
+                        .glassEffect(speech.isListening ? .regular.tint(AppleToken.actionBlue).interactive() : .regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(prefs.t("按住说话", "Hold to speak"))
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            if !speech.isListening { speech.startListening(language: prefs.language) }
+                        }
+                        .onEnded { _ in speech.stopListening() }
+                )
+
+                Button(action: {
+                    if speech.isListening { speech.stopListening() } else { speech.startListening(language: prefs.language) }
+                }) {
+                    Image(systemName: speech.isListening ? "waveform" : "waveform")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(speech.isListening ? Color.white : AppleToken.actionBlue)
+                        .frame(width: 36, height: 36)
+                        .glassEffect(speech.isListening ? .regular.tint(AppleToken.actionBlue).interactive() : .regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(prefs.t("语音输入", "Voice input"))
+
+                Button(action: { send() }) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain).glassEffect(.regular.tint(AppleToken.actionBlue).interactive(), in: .circle)
+                .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty)
+                .opacity(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty ? 0.45 : 1.0)
+                .accessibilityLabel(prefs.t("发送", "Send"))
+            }
+            .padding(.horizontal, AppleToken.spacing12)
+            .padding(.vertical, 6)
+            .liquidGlassCapsule()
+        }
+        .padding(.horizontal, AppleToken.spacing17)
+        .padding(.top, AppleToken.spacing8)
+        .padding(.bottom, AppleToken.spacing12)
+    }
+
+    /// “+”附件菜单（照 ChatGPT 的做法）：拍照、相册、文件；
+    /// 菜单本身也是液态玻璃大圆角卡片（圆角 28）。
+    private var attachmentMenu: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(prefs.t("添加附件", "Add attachment"))
+                .font(AppleToken.footnoteFont)
+                .foregroundStyle(AppleToken.secondaryText)
+                .padding(.horizontal, AppleToken.spacing12)
+                .padding(.top, AppleToken.spacing8)
+            attachmentRow(title: prefs.t("拍照", "Take photo"), icon: "camera") { showCamera = true }
+            attachmentRow(title: prefs.t("相册", "Photo library"), icon: "photo.on.rectangle") { showPhotoPicker = true }
+            attachmentRow(title: prefs.t("文件", "Files"), icon: "folder") { showFileImporter = true }
+            Button(action: { showAttachmentMenu = false }) {
+                Text(prefs.t("取消", "Cancel"))
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppleToken.spacing12)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(AppleToken.spacing8)
+        .liquidGlass(cornerRadius: AppleToken.radiusSheet)
+    }
+
+    private func attachmentRow(title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: { showAttachmentMenu = false; action() }) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppleToken.actionBlue)
+                    .frame(width: 24, height: 24)
+                Text(title)
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.ink)
+                Spacer()
+            }
+            .padding(.horizontal, AppleToken.spacing12)
+            .padding(.vertical, 10)
+        }
+        .buttonStyle(.plain)
+        .disabled(icon == "camera" && !UIImagePickerController.isSourceTypeAvailable(.camera))
+    }
+
     private func loadCurrentMessages() {
         if let current = store.current {
             messages = current.messages
@@ -453,14 +615,17 @@ struct ChatView: View {
 
     private func send(_ spokenText: String? = nil) {
         let text = (spokenText ?? inputText).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty || !attachments.isEmpty else { return }
+        let attachmentNote = attachments.isEmpty ? "" : "\n[附件：" + attachments.joined(separator: "、") + "]"
+        let fullText = text + attachmentNote
         _ = store.ensureCurrent()
-        messages.append(ChatMessage(role: "user", content: text))
+        messages.append(ChatMessage(role: "user", content: fullText))
         store.updateCurrent(messages: messages)
         inputText = ""
+        attachments = []
         justCompleted = false
         Task {
-            await agent.run(task: text)
+            await agent.run(task: fullText)
             await MainActor.run {
                 justCompleted = true
                 if prefs.voiceBroadcastEnabled {
@@ -474,6 +639,46 @@ struct ChatView: View {
                 justCompleted = false
                 isSpeakingReply = false
             }
+        }
+    }
+}
+
+/// 拍照：系统相机（UIImagePickerController）。没有相机时“拍照”一行不可点。
+private struct CameraPicker: UIViewControllerRepresentable {
+    var onImage: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: CameraPicker
+        init(parent: CameraPicker) { self.parent = parent }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage { parent.onImage(image) }
+            parent.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+// MARK: - 配对页：底部导航栏第 3 项
+
+struct PairingView: View {
+    var body: some View {
+        ScrollView {
+            PokiPairingView()
+                .padding(.horizontal, AppleToken.spacing17)
+                .padding(.top, AppleToken.spacing32)
+                .padding(.bottom, AppleToken.spacing24)
         }
     }
 }
@@ -658,7 +863,7 @@ struct SettingsView: View {
                         isOn: $prefs.voiceBroadcastEnabled
                     )
                     Divider()
-                    Text(prefs.t("按住说话：在聊天页输入框旁边的语音按钮上按住说话，松开后识别到的文字会发出去。", "Hold to speak: hold the mic button next to the chat input, and the recognized text is sent when you let go."))
+                    Text(prefs.t("按住说话：在聊天页输入框旁边的语音按钮上按住说话，松开后识别到的文字会发出去；点波形按钮可以点按开始 / 停止语音输入。", "Hold to speak: hold the mic button next to the chat input, and the recognized text is sent when you let go. Tap the waveform button to start or stop voice input."))
                         .font(AppleToken.footnoteFont)
                         .foregroundStyle(AppleToken.secondaryText)
                 }
@@ -709,8 +914,12 @@ struct SettingsView: View {
                     )
                 }
 
-                PokiPairingView()
-            }                    
+                settingsSection(title: prefs.t("真机配对", "Pairing")) {
+                    Text(prefs.t("真机配对已移到“底部导航栏的「配对」页：每一步的状态都来自真实探测或明确标注的手动确认，详见 docs/PAIRING.md。", "Pairing has moved to the \"Pairing\" tab in the bottom bar: every step shows a real probe result or a clearly labelled manual confirmation. See docs/PAIRING.md."))
+                        .font(AppleToken.footnoteFont)
+                        .foregroundStyle(AppleToken.secondaryText)
+                }
+            }
             .padding(.horizontal, AppleToken.spacing17)
             .padding(.bottom, AppleToken.spacing24)
         }
