@@ -50,7 +50,7 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
 
     @Namespace private var namespace
 
-    public init(selection: Binding<Value>, options: [Value], title: @escaping (Value) -> String, icon: @escaping (Value) -> String?) {
+    public init(selection: Binding<Value>, options: [Value], title: @escaping (Value) -> String, icon: @escaping (Value) -> String? = { _ in nil }) {
         self._selection = selection
         self.options = options
         self.title = title
