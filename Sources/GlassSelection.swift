@@ -58,7 +58,7 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 2) {
+        GlassEffectContainer(spacing: 2) { HStack(spacing: 2) {
             ForEach(options, id: \.self) { option in
                 Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
@@ -83,9 +83,9 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
                     .background {
                         if selection == option {
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .fill(Color(.systemBackground))
-                                .matchedGeometryEffect(id: "glassSegment", in: namespace)
-                                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 1)
+                                .fill(Color.clear).glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 11, style: .continuous)).glassEffectID("glassSegment", in: namespace).glassEffectTransition(.matchedGeometry)
+                                // 旧的 matchedGeometryEffect 已删：变形由 glassEffectID + glassEffectTransition 负责
+                                // 旧的阴影已删：亮边由 glassEffect 自己画
                         }
                     }
                     .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -93,11 +93,11 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(3)
+        }.padding(3)
         .frame(maxWidth: .infinity)
         .background {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
+                .fill(Color.clear).glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(AppleToken.hairline, lineWidth: 0.5)
