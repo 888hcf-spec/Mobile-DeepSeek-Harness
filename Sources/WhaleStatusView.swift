@@ -1,9 +1,11 @@
 import SwiftUI
 
+
 /// 聊天页顶部的小鲸鱼：像素风格，用像素块画鲸鱼，像像素游戏角色。
 /// 动作跟着 Agent 的状态实时变：空闲轻轻上下浮动、眨眼；思考左右张望；
 /// 说话 / 回复时嘴巴一张一合；执行任务上下跳动、喷水；做完开心地蹦一下；已暂停闭眼慢浮。
-/// 鲸鱼下面是名字，再下面是一行状态小字：顶部简洁，不堆灰色大卡片。
+/// 鲸鱼下面是名字——用设置页个性化改好的名字（prefs.displayName，默认“小鲸鱼”），
+/// 再下面是一行状态小字：顶部简洁，不堆灰色大卡片。
 /// 样式和颜色跟随设置页的个性化设置（经典 / 圆润 / 气泡、五种颜色）。
 public struct WhaleStatusView: View {
     @ObservedObject var agent: AgentLoop
@@ -51,13 +53,10 @@ public struct WhaleStatusView: View {
                 .frame(height: 96)
                 .padding(.top, AppleToken.spacing4)
             HStack(spacing: AppleToken.spacing8) {
-                Text("DSH")
+                Text(prefs.displayName)
                     .font(AppleToken.titleFont)
                     .foregroundStyle(AppleToken.ink)
                     .appleTitleTracking()
-                Text(prefs.displayName)
-                    .font(AppleToken.bodyFont)
-                    .foregroundStyle(AppleToken.secondaryText)
                 Text(statusText)
                     .font(AppleToken.captionFont)
                     .foregroundStyle(AppleToken.secondaryText)
@@ -68,6 +67,6 @@ public struct WhaleStatusView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, AppleToken.spacing8)
-        .accessibilityLabel("DSH \(prefs.displayName)：\(statusText)")
+        .accessibilityLabel("\(prefs.displayName)：\(statusText)")
     }
 }
