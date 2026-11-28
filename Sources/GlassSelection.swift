@@ -1,5 +1,5 @@
 // 选择类组件：分段控件、开关行、勾选钮。
-// 做法只按 Apple 官方文档《将 Liquid Glass 应用于自定义视图》：
+// 液态玻璃只按 Apple 官方文档《将 Liquid Glass 应用于自定义视图》：
 // https://developer.apple.com/cn/documentation/swiftui/applying-liquid-glass-to-custom-views
 // 要点：多个玻璃效果放进一个 GlassEffectContainer(spacing: 与布局间距相同)；
 // 过渡用 glassEffectID(_:in:) + glassEffectTransition(.matchedGeometry)；
@@ -8,6 +8,12 @@
 // 顶部高光，GlassToggleRow 里的自绘开关，GlassCheckButton 里的描边圆圈。
 // 注意：GlassCheckButton 只是通用勾选控件，不得用来冒充配对验证；
 // 配对状态一律走 Sources/PokiPairing.swift 的真实探测。
+//
+// 分段控件重叠修复说明：旧实现把 GlassEffectContainer 直接套在按钮外面、
+// 里面没有 HStack，按钮在容器里竖着叠成一个高椭圆，文字互相重叠、变灰、
+// Sunset orange 被截断。改成普通 HStack 横向等宽排布（不要竖排），轨道只用
+// 一层圆角矩形，不再用 liquidGlassCapsule 大椭圆套小椭圆；选中项后面只有
+// 一个圆角小方块，用 matchedGeometryEffect 横向滑过去；文字墨色、两行也不截断。
 import SwiftUI
 
 /// 液态玻璃滑动药丸：选中态的玻璃底。
@@ -33,11 +39,9 @@ public struct GlassSlidingPill: View {
     }
 }
 
-/// 液态玻璃分段控件：选中项的玻璃药丸在选项之间变形移动。
-/// 按文档做法：一个 GlassEffectContainer(spacing: 与 HStack 间距相同)，
-/// 选中药丸用 glassEffectID + glassEffectTransition(.matchedGeometry)，
-/// 替代之前的 matchedGeometryEffect；外层轨道只用一层 liquidGlassCapsule，
-/// 不再给药丸和轨道各叠一层假玻璃。
+/// 横向分段控件：选项横向一排等宽排布，选中项后面一个圆角小方块横向滑过去。
+/// 轨道是单层圆角矩形（不是胶囊），选中块是单层圆角矩形，不套椭圆；
+/// 文字墨色、对比度够，长标题（Sunset orange）可换两行显示，不截断、不重叠。
 public struct GlassSegmentedControl<Value: Hashable>: View {
     @Binding public var selection: Value
     public let options: [Value]
@@ -46,7 +50,7 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
 
     @Namespace private var namespace
 
-    public init(selection: Binding<Value>, options: [Value], title: @escaping (Value) -> String, icon: @escaping (Value) -> String? = { _ in nil }) {
+    public init(selection: Binding<Value>, options: [Value], title: @escaping (Value) -> String, icon: @escaping (Value) -> String?) {
         self._selection = selection
         self.options = options
         self.title = title
@@ -55,42 +59,54 @@ public struct GlassSegmentedControl<Value: Hashable>: View {
 
     public var body: some View {
         HStack(spacing: 2) {
-            GlassEffectContainer(spacing: 2) {
-                ForEach(options, id: \.self) { option in
-                    Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            selection = option
+            ForEach(options, id: \.self) { option in
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        selection = option
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        if let iconName = icon(option) {
+                            Image(systemName: iconName)
+                                .font(.system(size: 11, weight: .semibold))
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            if let iconName = icon(option) {
-                                Image(systemName: iconName)
-                            }
-                            Text(title(option))
-                        }
-                        .font(AppleToken.footnoteFont)
-                        .foregroundStyle(selection == option ? AppleToken.ink : AppleToken.secondaryText)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background {
-                            if selection == option {
-                                Color.clear
-                                    .glassEffect(.regular, in: Capsule())
-                                    .glassEffectID("glassSegment", in: namespace)
-                                    .glassEffectTransition(.matchedGeometry)
-                            }
+                        Text(title(option))
+                            .font(AppleToken.footnoteFont)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.65)
+                            .multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(selection == option ? AppleToken.ink : AppleToken.secondaryText)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background {
+                        if selection == option {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .fill(Color(.systemBackground))
+                                .matchedGeometryEffect(id: "glassSegment", in: namespace)
+                                .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 1)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
+                .buttonStyle(.plain)
             }
         }
-        .padding(2)
-        .liquidGlassCapsule()
+        .padding(3)
+        .frame(maxWidth: .infinity)
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(.tertiarySystemFill))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(AppleToken.hairline, lineWidth: 0.5)
+                )
+        }
     }
 }
 
-/// 带图标和副标题的开关行：开关用原生 Toggle，不再自绘开关轨道和圆柄。
+/// 带图标、副标题的开关行：图标、文字、开关各占一行位置，互不重叠。
 public struct GlassToggleRow: View {
     public let title: String
     public let subtitle: String?
@@ -114,9 +130,13 @@ public struct GlassToggleRow: View {
                     .liquidGlassCircle()
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(AppleToken.bodyFont).foregroundStyle(AppleToken.ink)
+                Text(title)
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.ink)
                 if let subtitle {
-                    Text(subtitle).font(AppleToken.footnoteFont).foregroundStyle(AppleToken.secondaryText)
+                    Text(subtitle)
+                        .font(AppleToken.footnoteFont)
+                        .foregroundStyle(AppleToken.secondaryText)
                 }
             }
             Spacer()
@@ -127,17 +147,19 @@ public struct GlassToggleRow: View {
     }
 }
 
-/// 液态玻璃勾选圆钮：通用勾选控件，状态用 glassEffect + tint 表达。
-/// 选中时 tint 蓝色突显（文档做法），未选中时是普通玻璃圆圈。
-/// 不得用它来冒充配对验证，配对状态见 PokiPairing。
+/// 圆角勾选钮：勾选态用系统蓝色玻璃底 + 白色勾，不再自绘描边圆圈。
 public struct GlassCheckButton: View {
     @Binding public var isDone: Bool
 
-    public init(isDone: Binding<Bool>) { self._isDone = isDone }
+    public init(isDone: Binding<Bool>) {
+        self._isDone = isDone
+    }
 
     public var body: some View {
         Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { isDone.toggle() }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                isDone.toggle()
+            }
         } label: {
             ZStack {
                 Color.clear
