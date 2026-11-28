@@ -97,7 +97,7 @@ private struct AgentStatusBar: View {
     }
 }
 
-struct AppSettings: ObservableObject {
+final class AppSettings: ObservableObject {
     @Published var providerID = "deepseek"
     @Published var apiKey = ""
     @Published var model = "deepseek-chat"
@@ -139,7 +139,7 @@ struct ChatView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal, AppleToken.spacing17)
                     } else {
-                        ForEach(messages) { m in
+                        ForEach(messages, id: \.self) { m in
                             if m.role == "user" {
                                 HStack { Spacer(); Text(m.content).font(AppleToken.bodyFont).foregroundStyle(.white).padding(.horizontal, AppleToken.spacing17).padding(.vertical, AppleToken.spacing12).background(AppleToken.actionBlue, in: RoundedRectangle(cornerRadius: AppleToken.radiusLG)) }
                             } else {
