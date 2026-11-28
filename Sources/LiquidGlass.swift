@@ -1,3 +1,4 @@
+// 原生 API 为核心，不依赖第三方 UI 库。
 import SwiftUI
 
 /// 全 App 统一用苹果液态玻璃风格：iOS 26+ 用 glassEffect，旧版用 ultraThinMaterial 兜底。
@@ -75,5 +76,40 @@ public struct GlassSearchBar: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
         .liquidGlassCapsule()
+    }
+}
+
+public struct GlassSheet<Content: View>: View {
+    public var title: String
+    public var onClose: () -> Void
+    public var content: Content
+    public init(title: String, onClose: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.onClose = onClose
+        self.content = content()
+    }
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                Button(action: onClose) { Image(systemName: "xmark.circle.fill") }.buttonStyle(GlassButtonStyle())
+            }
+            content
+        }
+        .padding()
+        .liquidGlass(cornerRadius: 24)
+    }
+}
+
+public struct GlassButton: View {
+    public var title: String
+    public var action: () -> Void
+    public init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+    public var body: some View {
+        Button(title, action: action).buttonStyle(GlassButtonStyle())
     }
 }
