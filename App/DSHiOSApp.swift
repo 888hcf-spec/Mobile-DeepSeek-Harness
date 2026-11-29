@@ -399,7 +399,7 @@ struct ChatView: View {
                 .scrollDismissesKeyboard(.interactively).contentMargins(.bottom, 200, for: .scrollContent).onTapGesture { isInputFocused = false }
             }
         }
-
+    }
             
         // v0.1.7：输入栏改为底部悬浮覆盖层，浮在消息列表之上，与导航栏留空隙；消息从胶囊后面透出来。
         // v0.1.5 的 safeAreaInset 只改安全区、不改 VStack 布局高度，输入栏仍贴底、被导航栏盖住；这里用 .padding 做布局预留。
@@ -437,7 +437,7 @@ struct ChatView: View {
         .onChange(of: speech.isSpeaking) { newValue in
             if !newValue { isSpeakingReply = false }
         }
-    }
+}
     }
 
     /// 聊天首页（照 Claude 录屏）：内容居中，圆形吉祥物在中间偏上，
@@ -636,7 +636,7 @@ struct ChatView: View {
             }
         }
     }
-
+}
 
 
 /// 拍照：系统相机（UIImagePickerController）。没有相机时“拍照”一行不可点。
