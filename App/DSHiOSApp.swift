@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 // 参考 ChatGPT、Claude、Grok、Gemini、Muse（Meta 的 Muse）聊天页共通做法：顶部简洁，
 // 中间是小鲸鱼标志与一行状态小字，不堆灰色大卡片；对方消息用浅色卡片、自己消息用蓝色气泡，
 // 文字用墨色 #1d1d1f、次要文字 #7a7a7a；液态玻璃用在导航栏、输入框、悬浮状态栏、侧边栏与所有滑块。
-// v0.1.6（照 Claude 录屏与 ChatGPT 附件菜单做法）：
+// v0.1.7 修复（在 v0.1.6 设计上）：选中块定宽 76×58 贴合当前项、选中白字加粗、未选中低对比灰、抽屉打开时导航栏隐藏；设置/任务标题固定在顶部安全区；语言切换按语言重建视图；小鲸鱼预览用底盘/光晕/描边反映样式颜色；配对按步骤折叠分组、状态分色、按优先级排序；侧边栏滑入动画与抽屉不透明度与打开动画同弹簧。
 // 底部导航栏是悬浮在内容上方的深色液态玻璃大胶囊，4 项（聊天 / 任务 / 配对 / 设置），
 // 图标在上、文字在下，选中项背后是一块更深色的圆角 18 小块（不是整个胶囊变色）；
 // 输入栏也是悬浮胶囊，左边“+”、中间输入、右边麦克风与语音波形按钮，发送键直径 36；
@@ -87,7 +87,7 @@ struct ContentView: View {
                     tabButton(index: 2, title: prefs.t("配对", "Pairing"), icon: "iphone")
                     tabButton(index: 3, title: prefs.t("设置", "Settings"), icon: "gearshape.fill")
                 }
-                .frame(height: 72)
+                .frame(height: 72).opacity(sidebarOpen ? 0 : 1).allowsHitTesting(!sidebarOpen).animation(.spring(response: 0.35, dampingFraction: 0.85), value: sidebarOpen).id(prefs.language).ignoresSafeArea(.keyboard)
                 .padding(.horizontal, AppleToken.spacing17).padding(.bottom, AppleToken.spacing8)
             }
             .appleCanvasBackground()
@@ -101,7 +101,7 @@ struct ContentView: View {
             }
 
             if sidebarOpen {
-                Color.black.opacity(0.25)
+                Color.black.opacity(0.45)
                     .ignoresSafeArea()
                     .onTapGesture { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { sidebarOpen = false } }
             }
@@ -114,7 +114,7 @@ struct ContentView: View {
                 onNewConversation: startNewConversation,
                 onClose: { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { sidebarOpen = false } }
             )
-            .offset(x: sidebarOpen ? 0 : -320)
+            .offset(x: sidebarOpen ? 0 : -320).animation(.spring(response: 0.35, dampingFraction: 0.85), value: sidebarOpen)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: sidebarOpen)
         .gesture(
@@ -139,22 +139,22 @@ struct ContentView: View {
     @ViewBuilder
     private func tabButton(index: Int, title: String, icon: String) -> some View {
         Button(action: { withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { tab = index } }) {
-            VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)); Text(title).font(AppleToken.captionFont) }
+            VStack(spacing: 4) { Image(systemName: icon).font(.system(size: 20, weight: tab == index ? .bold : .semibold)); Text(title).font(tab == index ? AppleToken.captionFont.weight(.bold) : AppleToken.captionFont).lineLimit(1) }
                 .font(AppleToken.bodyFont)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background {
                     if tab == index {
-                        Color.clear
-                            .glassEffect(.regular.tint(Color.black.opacity(0.28)).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
+                        Color.clear.frame(width: 76, height: 58)
+                            .glassEffect(.regular.tint(Color.black.opacity(0.20)).interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("tabGlass", in: tabNamespace).glassEffectTransition(.matchedGeometry)
                     }
                 }
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
         .frame(minWidth: 44, minHeight: 44)
-        .foregroundStyle(tab == index ? Color.white : AppleToken.ink)
+        .foregroundStyle(tab == index ? Color.white : AppleToken.secondaryText)
     }
 }
 
@@ -170,7 +170,7 @@ struct SidebarView: View {
     @Namespace private var sidebarNamespace
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppleToken.spacing12) {
+        GlassEffectContainer(spacing: 0) { VStack(alignment: .leading, spacing: AppleToken.spacing12) {
             HStack {
                 Text("M-DSH").font(AppleToken.headlineFont).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(AppleToken.ink)
                 Spacer()
@@ -232,7 +232,7 @@ struct SidebarView: View {
                         .background {
                             if store.currentID == conversation.id {
                                 Color.clear
-                                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("historyGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
+                                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("historyGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                             }
                         }
                     }
@@ -246,10 +246,10 @@ struct SidebarView: View {
             }
             Spacer()
         }
-        .padding(AppleToken.spacing17)
-        .frame(width: 300)
-        .frame(maxHeight: .infinity)
-        .glassEffect(.regular.interactive(), in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: AppleToken.radiusCard, topTrailingRadius: AppleToken.radiusCard)).ignoresSafeArea()
+        }.padding(AppleToken.spacing17)
+        .frame(width: UIScreen.main.bounds.width * 0.82)
+        .frame(maxHeight: .infinity).background(Color(red: 0.96, green: 0.97, blue: 0.98).opacity(0.97))
+        .glassEffect(.regular.tint(Color.black.opacity(0.12)).interactive(), in: UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: AppleToken.radiusCard, topTrailingRadius: AppleToken.radiusCard)).ignoresSafeArea()
         .overlay(alignment: .trailing) { Rectangle().fill(AppleToken.hairline).frame(width: 0.5) }
     }
 
@@ -267,7 +267,7 @@ struct SidebarView: View {
             .background {
                 if selectedTab == index {
                     Color.clear
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("sidebarTabGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
+                        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: AppleToken.radiusSelected, style: .continuous)).glassEffectID("sidebarTabGlass", in: sidebarNamespace).glassEffectTransition(.matchedGeometry)
                 }
             }
         }
@@ -350,7 +350,7 @@ struct ChatView: View {
                 .liquidGlassCircle()
                 .accessibilityLabel(prefs.t("打开侧边栏", "Open sidebar"))
                 Spacer()
-                Spacer() // 聊天页顶部不再显示软件名（v0.1.5）（旧字号与颜色修饰已随软件名一起删掉）
+                WhaleStatusCapsule(agent: agent, !messages.isEmpty, isSpeakingReply, justCompleted)
                 Spacer()
                 Button(action: onNewConversation) {
                     Image(systemName: "square.and.pencil")
@@ -396,19 +396,13 @@ struct ChatView: View {
                     // 输入栏下方还有 96 的底部预留，内容不被输入栏和导航栏盖住。
                     .padding(.bottom, AppleToken.spacing32)
                 }
-                .scrollDismissesKeyboard(.interactively)
+                .scrollDismissesKeyboard(.interactively).contentMargins(.bottom, 200, for: .scrollContent).onTapGesture { isInputFocused = false }
             }
 
-            inputArea
-        }
-        // 底部布局预留 96：输入栏在上、导航栏（定高 72 + 底部 8）在下，中间留 16 空隙，互不重叠。
+            
+        // v0.1.7：输入栏改为底部悬浮覆盖层，浮在消息列表之上，与导航栏留空隙；消息从胶囊后面透出来。
         // v0.1.5 的 safeAreaInset 只改安全区、不改 VStack 布局高度，输入栏仍贴底、被导航栏盖住；这里用 .padding 做布局预留。
-        .padding(.bottom, 96)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                                Button(prefs.t("完成", "Done")) { isInputFocused = false }
-            }
-        }
+        .overlay(alignment: .bottom) { inputArea.padding(.bottom, isInputFocused ? 0 : 96) }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoPickerItem, matching: .images)
         .onChange(of: photoPickerItem?.itemIdentifier) { _ in
             guard let item = photoPickerItem else { return }
@@ -541,19 +535,7 @@ struct ChatView: View {
                         }
                         .onEnded { _ in speech.stopListening() }
                 )
-
-                Button(action: {
-                    if speech.isListening { speech.stopListening() } else { speech.startListening(language: prefs.language) }
-                }) {
-                    Image(systemName: speech.isListening ? "waveform" : "waveform")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(speech.isListening ? Color.white : AppleToken.actionBlue)
-                        .frame(width: 36, height: 36)
-                        .glassEffect(speech.isListening ? .regular.tint(AppleToken.actionBlue).interactive() : .regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(prefs.t("语音输入", "Voice input"))
-
+                
                 Button(action: { send() }) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 17, weight: .semibold))
@@ -695,7 +677,7 @@ struct PairingView: View {
                 .padding(.bottom, AppleToken.spacing24)
         }
         // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
-        .padding(.bottom, 88)
+        .safeAreaInset(edge: .top) { FixedTitle(zh: "设置", en: "Settings") }.padding(.bottom,88)
     }
 }
 
@@ -738,10 +720,7 @@ struct TasksView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppleToken.spacing24) {
-                Text(prefs.t("任务", "Tasks"))
-                    .font(AppleToken.titleFont)
-                    .foregroundStyle(AppleToken.ink)
-                    .padding(.top, AppleToken.spacing32)
+                EmptyView()
                 GlassSegmentedControl(selection: $filter, options: TaskFilter.allCases, title: { $0.title(prefs: prefs) }, icon: { option in
                     switch option {
                     case .all: return "list.bullet"
@@ -782,14 +761,14 @@ struct TasksView: View {
             .padding(.bottom, AppleToken.spacing24)
         }
         // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
-        .padding(.bottom, 88)
+        .safeAreaInset(edge: .top) { FixedTitle(zh: "任务", en: "Tasks") }.padding(.bottom,88)
     }
 
     @ViewBuilder
     private func statusPill(_ status: TaskFilter) -> some View {
         Text(status.title(prefs: prefs))
             .font(AppleToken.footnoteFont)
-            .foregroundStyle(status == .running ? AppleToken.actionBlue : AppleToken.secondaryText)
+            .foregroundStyle(status == .running ? AppleToken.actionBlue : status == .done ? Color.green : status == .upcoming ? Color.orange : Color.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .liquidGlassCapsule()
@@ -806,10 +785,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppleToken.spacing24) {
-                Text(prefs.t("设置", "Settings"))
-                    .font(AppleToken.titleFont)
-                    .foregroundStyle(AppleToken.ink)
-                    .padding(.top, AppleToken.spacing32)
+                EmptyView()
 
                 settingsSection(title: prefs.t("语言", "Language")) {
                     GlassSegmentedControl(
@@ -942,7 +918,7 @@ struct SettingsView: View {
             .padding(.bottom, AppleToken.spacing24)
         }
         // 底部布局预留 88：内容不被定高 72 的导航栏胶囊盖住。
-        .padding(.bottom, 88)
+        .safeAreaInset(edge: .top) { FixedTitle(zh: "设置", en: "Settings") }.padding(.bottom,88)
     }
 
     @ViewBuilder
