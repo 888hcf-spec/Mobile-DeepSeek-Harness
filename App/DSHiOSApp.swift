@@ -398,6 +398,7 @@ struct ChatView: View {
                 }
                 .scrollDismissesKeyboard(.interactively).contentMargins(.bottom, 200, for: .scrollContent).onTapGesture { isInputFocused = false }
             }
+        }
 
             
         // v0.1.7：输入栏改为底部悬浮覆盖层，浮在消息列表之上，与导航栏留空隙；消息从胶囊后面透出来。
