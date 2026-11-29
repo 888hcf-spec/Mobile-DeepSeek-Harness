@@ -53,14 +53,14 @@ public struct PokiPairingView: View {
 
     @ViewBuilder
     private func section(title: String, location: PairingLocation) -> some View {
-        let items = model.steps.filter { $0.location == location }
+        let items = sortedPairingSteps(model.steps, location: location)
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text(title)
                     .font(AppleToken.headlineFont)
                     .foregroundStyle(AppleToken.ink)
                 ForEach(items) { step in
-                    stepRow(step)
+                    PokiPairingStepCard(step: step, ddiSteps: model.ddiDownloadSteps)
                 }
             }
         }
