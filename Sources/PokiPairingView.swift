@@ -60,79 +60,9 @@ public struct PokiPairingView: View {
                     .font(AppleToken.headlineFont)
                     .foregroundStyle(AppleToken.ink)
                 ForEach(items) { step in
-                    PokiPairingStepCard(step: step, ddiSteps: model.ddiDownloadSteps)
+                    PokiPairingStepCard(step: step, ddiSteps: model.ddiDownloadSteps, model: model)
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func stepRow(_ step: PokiPairingStep) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                statusIcon(step.status)
-                Text(step.title)
-                    .font(AppleToken.headlineFont)
-                    .foregroundStyle(AppleToken.ink)
-                Spacer()
-                Text(step.status.label)
-                    .font(AppleToken.footnoteFont)
-                    .foregroundStyle(statusColor(step.status))
-            }
-            Text(step.detail)
-                .font(AppleToken.footnoteFont)
-                .foregroundStyle(AppleToken.secondaryText)
-            Text(step.whereToDo)
-                .font(AppleToken.footnoteFont)
-                .foregroundStyle(AppleToken.actionBlue)
-            if step.id == "ddi" {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(model.ddiDownloadSteps, id: \.self) { guideStep in
-                        HStack(alignment: .top, spacing: 6) {
-                            Text("·")
-                            Text(guideStep)
-                        }
-                        .font(AppleToken.footnoteFont)
-                        .foregroundStyle(AppleToken.secondaryText)
-                    }
-                }
-                .padding(.top, 4)
-            }
-            if let note = step.note {
-                Text(note)
-                    .font(AppleToken.footnoteFont)
-                    .foregroundStyle(AppleToken.secondaryText)
-            }
-            if let checked = step.lastCheckedAt {
-                Text("上次检测：\(checked, format: .dateTime.month().day().hour().minute())")
-                    .font(AppleToken.captionFont)
-                    .foregroundStyle(AppleToken.secondaryText)
-            }
-            if step.isManualOnly {
-                if step.status == .manual {
-                    manualNote(step)
-                    Button("取消手动确认") {
-                        model.clearManualConfirmation(stepID: step.id)
-                    }
-                    .font(AppleToken.footnoteFont)
-                } else {
-                    Button("我已按上面去做，手动确认") {
-                        model.confirmManually(stepID: step.id)
-                    }
-                    .font(AppleToken.footnoteFont)
-                }
-            }
-        }
-        .padding(AppleToken.spacing12)
-        .liquidGlassCard()
-    }
-
-    @ViewBuilder
-    private func manualNote(_ step: PokiPairingStep) -> some View {
-        if let confirmed = step.manualConfirmedAt {
-            Text("手动确认于 \(confirmed, format: .dateTime.month().day().hour().minute())，未由系统验证")
-                .font(AppleToken.captionFont)
-                .foregroundStyle(AppleToken.secondaryText)
         }
     }
 
@@ -165,25 +95,4 @@ public struct PokiPairingView: View {
         ]
     }
 
-    private func statusIcon(_ status: PairingCheckStatus) -> some View {
-        switch status {
-        case .verified:
-            return AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(.green))
-        case .manual:
-            return AnyView(Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange))
-        case .unverified:
-            return AnyView(Image(systemName: "circle").foregroundStyle(.gray))
-        case .blocked:
-            return AnyView(Image(systemName: "xmark.circle.fill").foregroundStyle(.red))
-        }
-    }
-
-    private func statusColor(_ status: PairingCheckStatus) -> Color {
-        switch status {
-        case .verified: return .green
-        case .manual: return .orange
-        case .unverified: return AppleToken.secondaryText
-        case .blocked: return .red
-        }
-    }
-}
+    
