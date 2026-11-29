@@ -2,7 +2,7 @@
 //
 // 配对步骤卡片：每步一个卡片（标题 + 一句话说明 + 展开看详情）。
 // 卡片头常显：状态图标 + 标题（未完成的加粗高亮）+ 状态彩色胶囊；点卡片头展开/收起详情。
-// 详情：说明文字行高约 1.6（.lineSpacing(8)）、命令行用等宽字体单独成块。
+// 详情：说明文字行高约 1.6（.lineSpacing(8)）、命令行用等宽字体单独成块；另显示备注、上次检测时间与手动确认按钮。
 // 状态颜色：已验证绿、待验证灰、失败红、手动确认琥珀；卡片按优先级排序（被阻断 → 未验证 → 手动确认 → 已验证），必须先做的放前面。
 
 import SwiftUI
@@ -45,11 +45,13 @@ public func sortedPairingSteps(_ steps: [PokiPairingStep], location: PairingLoca
 public struct PokiPairingStepCard: View {
     public let step: PokiPairingStep
     public let ddiSteps: [String]
+    public let model: PokiPairingModel?
     @State private var isExpanded: Bool
 
-    public init(step: PokiPairingStep, ddiSteps: [String] = []) {
+    public init(step: PokiPairingStep, ddiSteps: [String] = [], model: PokiPairingModel? = nil) {
         self.step = step
         self.ddiSteps = ddiSteps
+        self.model = model
         self._isExpanded = State(initialValue: step.status != .verified)
     }
 
@@ -100,6 +102,34 @@ public struct PokiPairingStepCard: View {
                     .padding(AppleToken.spacing12)
                     .background(Color.primary.opacity(0.06))
                     .clipShape(RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                }
+                if let note = step.note {
+                    Text(note)
+                        .font(AppleToken.footnoteFont)
+                        .foregroundStyle(AppleToken.secondaryText)
+                }
+                if let checked = step.lastCheckedAt {
+                    Text("上次检测：\(checked, format: .dateTime.month().day().hour().minute())")
+                        .font(AppleToken.captionFont)
+                        .foregroundStyle(AppleToken.secondaryText)
+                }
+                if step.isManualOnly, let model {
+                    if step.status == .manual {
+                        if let confirmed = step.manualConfirmedAt {
+                            Text("手动确认于 \(confirmed, format: .dateTime.month().day().hour().minute())，未由系统验证")
+                                .font(AppleToken.captionFont)
+                                .foregroundStyle(AppleToken.secondaryText)
+                        }
+                        Button("取消手动确认") {
+                            model.clearManualConfirmation(stepID: step.id)
+                        }
+                        .font(AppleToken.footnoteFont)
+                    } else {
+                        Button("我已按上面去做，手动确认") {
+                            model.confirmManually(stepID: step.id)
+                        }
+                        .font(AppleToken.footnoteFont)
+                    }
                 }
             }
         }
