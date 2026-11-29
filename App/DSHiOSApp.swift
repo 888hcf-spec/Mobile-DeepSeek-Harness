@@ -472,8 +472,8 @@ struct ChatView: View {
     }
 
     /// 输入区：悬浮胶囊（照 Claude 录屏），与底部导航栏之间留空隙。
-    /// 左边“+”、中间输入、右边麦克风与语音波形按钮、发送键直径 36；
-    /// 输入框留在内容区，键盘弹起时跟着往上顶，不顶导航栏。
+    /// 左边“+”、中间输入、右边麦克风（按住说话）、最右发送键（蓝色玻璃圆 36、上箭头）；
+    /// 键盘弹起时导航栏固定在屏幕底部不动，输入框紧贴键盘上方；键盘收起后回到悬浮位置。
     private var inputArea: some View {
         VStack(spacing: AppleToken.spacing8) {
             if !attachments.isEmpty {
@@ -498,9 +498,6 @@ struct ChatView: View {
                         }
                     }
                 }
-            }
-            if showAttachmentMenu {
-                attachmentMenu
             }
             HStack(spacing: AppleToken.spacing8) {
                 Button(action: { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { showAttachmentMenu.toggle() } }) {
@@ -553,7 +550,7 @@ struct ChatView: View {
         }
         .padding(.horizontal, AppleToken.spacing17)
         .padding(.top, AppleToken.spacing8)
-        .padding(.bottom, AppleToken.spacing12)
+        .padding(.bottom, AppleToken.spacing12).sheet(isPresented: $showAttachmentMenu) { attachmentMenu.presentationDetents([.medium]) }
     }
 
     /// “+”附件菜单（照 ChatGPT 的做法）：拍照、相册、文件；
@@ -579,7 +576,7 @@ struct ChatView: View {
             .buttonStyle(.plain)
         }
         .padding(AppleToken.spacing8)
-        .liquidGlass(cornerRadius: AppleToken.radiusSheet)
+        .liquidGlass(cornerRadius: AppleToken.radiusSheet).presentationBackground(.clear)
     }
 
     private func attachmentRow(title: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -721,7 +718,7 @@ struct TasksView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppleToken.spacing24) {
                 EmptyView()
-                GlassSegmentedControl(selection: $filter, options: TaskFilter.allCases, title: { $0.title(prefs: prefs) }, icon: { option in
+                GlassOptionPicker(sheetTitle: prefs.t("任务筛选", "Task filter"),selection: $filter, options: TaskFilter.allCases, title: { $0.title(prefs: prefs) }, icon: { option in
                     switch option {
                     case .all: return "list.bullet"
                     case .running: return "bolt.fill"
@@ -788,7 +785,7 @@ struct SettingsView: View {
                 EmptyView()
 
                 settingsSection(title: prefs.t("语言", "Language")) {
-                    GlassSegmentedControl(
+                    GlassOptionPicker(sheetTitle: prefs.t("语言", "Language"),
                         selection: Binding(get: { prefs.language }, set: { prefs.language = $0 }),
                         options: DSHLanguage.allCases,
                         title: { $0.title }
@@ -799,7 +796,7 @@ struct SettingsView: View {
                 }
 
                 settingsSection(title: prefs.t("外观", "Appearance")) {
-                    GlassSegmentedControl(
+                    GlassOptionPicker(sheetTitle: prefs.t("外观", "Appearance"),
                         selection: Binding(get: { prefs.appearance }, set: { prefs.appearance = $0 }),
                         options: DSHAppearance.allCases,
                         title: { $0.title(prefs: prefs) },
@@ -833,13 +830,13 @@ struct SettingsView: View {
                     }
                     Divider()
                     Text(prefs.t("小鲸鱼样式", "Whale style")).font(AppleToken.bodyFont).foregroundStyle(AppleToken.ink)
-                    GlassSegmentedControl(
+                    GlassOptionPicker(sheetTitle: prefs.t("小鲸鱼样式", "Whale style"),
                         selection: Binding(get: { prefs.whaleStyle }, set: { prefs.whaleStyle = $0 }),
                         options: WhaleStyle.allCases,
                         title: { $0.title(prefs: prefs) }
                     )
                     Text(prefs.t("小鲸鱼颜色", "Whale color")).font(AppleToken.bodyFont).foregroundStyle(AppleToken.ink)
-                    GlassSegmentedControl(
+                    GlassOptionPicker(sheetTitle: prefs.t("小鲸鱼颜色", "Whale color"),
                         selection: Binding(get: { prefs.whaleColorChoice }, set: { prefs.whaleColorChoice = $0 }),
                         options: WhaleColorChoice.allCases,
                         title: { $0.title(prefs: prefs) }
@@ -857,7 +854,7 @@ struct SettingsView: View {
                         isOn: $prefs.voiceBroadcastEnabled
                     )
                     Divider()
-                    Text(prefs.t("按住说话：在聊天页输入框旁边的语音按钮上按住说话，松开后识别到的文字会发出去；点波形按钮可以点按开始 / 停止语音输入。", "Hold to speak: hold the mic button next to the chat input, and the recognized text is sent when you let go. Tap the waveform button to start or stop voice input."))
+                    Text(prefs.t("按住说话：在聊天页输入框旁边的语音按钮上按住说话，松开后识别到的文字会发出去。", "Hold to speak: hold the mic button next to the chat input, and the recognized text is sent when you let go.."))
                         .font(AppleToken.footnoteFont)
                         .foregroundStyle(AppleToken.secondaryText)
                 }
