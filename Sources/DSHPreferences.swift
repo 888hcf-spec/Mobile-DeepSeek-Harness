@@ -112,7 +112,7 @@ public final class DSHPreferences: ObservableObject {
 
     /// 界面文字：中文 / English 跟随语言设置切换。
     public func t(_ zh: String, _ en: String) -> String {
-        language == .english ? en : zh
+        isEnglishUI ? en : zh
     }
 
     public var displayName: String {
@@ -157,8 +157,8 @@ public struct PairingStep: Identifiable {
     public let titleEn: String
     public let detailZh: String
     public let detailEn: String
-    public func title(prefs: DSHPreferences) -> String { prefs.language == .english ? titleEn : titleZh }
-    public func detail(prefs: DSHPreferences) -> String { prefs.language == .english ? detailEn : detailZh }
+    public func title(prefs: DSHPreferences) -> String { prefs.isEnglishUI ? titleEn : titleZh }
+    public func detail(prefs: DSHPreferences) -> String { prefs.isEnglishUI ? detailEn : detailZh }
 }
 
 public let pairingSteps: [PairingStep] = [
