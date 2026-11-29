@@ -6,11 +6,11 @@ import Combine
 // MARK: - 语言 / 外观 / 小鲸鱼个性化（全部持久化在 UserDefaults）
 
 public enum DSHLanguage: String, CaseIterable, Identifiable {
-    case chinese = "zh"
-    case english = "en"
+    case system = "system", chinese = "zh"
+    case english = "en", traditional = "zh-Hant", japanese = "ja", korean = "ko"
     public var id: String { rawValue }
-    public var title: String { self == .chinese ? "中文" : "English" }
-    public var speechLocale: String { self == .chinese ? "zh-CN" : "en-US" }
+    public var title: String { self == .system ? "跟随系统" : self == .chinese ? "简体中文" : self == .traditional ? "繁體中文" : self == .japanese ? "日本語" : self == .korean ? "한국어" : "English" }
+    public var speechLocale: String { self == .system ? (Locale.preferredLanguages.first ?? "zh-CN") : self == .chinese ? "zh-CN" : self == .traditional ? "zh-TW" : self == .japanese ? "ja-JP" : self == .korean ? "ko-KR" : "en-US" }
 }
 
 public enum DSHAppearance: String, CaseIterable, Identifiable {
