@@ -437,6 +437,7 @@ struct ChatView: View {
             if !newValue { isSpeakingReply = false }
         }
     }
+    }
 
     /// 聊天首页（照 Claude 录屏）：内容居中，圆形吉祥物在中间偏上，
     /// 下面是问候语，上下大量留白，不要把内容顶满屏幕；
@@ -634,6 +635,7 @@ struct ChatView: View {
             }
         }
     }
+}
 }
 
 /// 拍照：系统相机（UIImagePickerController）。没有相机时“拍照”一行不可点。
