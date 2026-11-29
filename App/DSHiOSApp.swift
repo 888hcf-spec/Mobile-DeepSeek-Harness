@@ -636,7 +636,7 @@ struct ChatView: View {
         }
     }
 }
-}
+
 
 /// 拍照：系统相机（UIImagePickerController）。没有相机时“拍照”一行不可点。
 private struct CameraPicker: UIViewControllerRepresentable {
