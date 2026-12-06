@@ -887,7 +887,10 @@ struct SettingsView: View {
                         }
                         Button(action: { showKey.toggle() }) {
                             Image(systemName: showKey ? "eye.slash" : "eye")
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(AppleToken.secondaryText)
+                                .frame(width: 30, height: 30)
+                                .liquidGlassCircle()
                         }
                         .buttonStyle(.plain)
                     }
@@ -925,11 +928,13 @@ struct SettingsView: View {
     private func settingsSection<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: AppleToken.spacing12) {
             Text(title).font(AppleToken.headlineFont).foregroundStyle(AppleToken.secondaryText)
-            VStack(alignment: .leading, spacing: AppleToken.spacing12) {
-                content()
+            // v0.1.8：改用 GlassCard，与配对页头、步骤卡片统一（视觉效果与原来相同）。
+            GlassCard {
+                VStack(alignment: .leading, spacing: AppleToken.spacing12) {
+                    content()
+                }
+                .padding(AppleToken.spacing12)
             }
-            .padding(AppleToken.spacing12)
-            .liquidGlass()
         }
     }
 }
