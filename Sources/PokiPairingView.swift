@@ -24,30 +24,38 @@ public struct PokiPairingView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Poki 配对：真机操控")
-                .font(AppleToken.titleFont)
-                .foregroundStyle(AppleToken.ink)
-            Text(model.controlReady ? "控制通道已通：Agent 可以读屏、点按、输入。" : "控制通道未通：先按下面步骤配对，全部通过后 Agent 才能操控手机。")
-                .font(AppleToken.bodyFont)
-                .foregroundStyle(AppleToken.secondaryText)
-            Text("控制通道只连本机回环 127.0.0.1:8100，不连任何外部服务器；密钥只存本机。")
-                .font(AppleToken.footnoteFont)
-                .foregroundStyle(AppleToken.secondaryText)
-            HStack(spacing: 12) {
-                Button {
-                    Task { await model.refresh() }
-                } label: {
-                    Label("重新检测", systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(AppleSecondaryButtonStyle())
-                .disabled(model.isRefreshing)
-                if let last = model.lastRefreshAt {
-                    Text("上次检测：\(last, format: .dateTime.month().day().hour().minute())")
-                        .font(AppleToken.footnoteFont)
-                        .foregroundStyle(AppleToken.secondaryText)
+        // v0.1.8：页头改成玻璃卡片，与步骤卡片统一。
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Poki 配对：真机操控")
+                    .font(AppleToken.titleFont)
+                    .foregroundStyle(AppleToken.ink)
+                Text(model.controlReady ? "控制通道已通：Agent 可以读屏、点按、输入。" : "控制通道未通：先按下面步骤配对，全部通过后 Agent 才能操控手机。")
+                    .font(AppleToken.bodyFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                Text("控制通道只连本机回环 127.0.0.1:8100，不连任何外部服务器；密钥只存本机。")
+                    .font(AppleToken.footnoteFont)
+                    .foregroundStyle(AppleToken.secondaryText)
+                HStack(spacing: 12) {
+                    Button {
+                        Task { await model.refresh() }
+                    } label: {
+                        Label("重新检测", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(AppleSecondaryButtonStyle())
+                    .disabled(model.isRefreshing)
+                    // v0.1.8：检测进行中显示玻璃加载胶囊（之前只 disable 按钮，没有任何提示）。
+                    if model.isRefreshing {
+                        GlassLoadingPill(text: "检测中…")
+                    }
+                    if let last = model.lastRefreshAt {
+                        Text("上次检测：\(last, format: .dateTime.month().day().hour().minute())")
+                            .font(AppleToken.footnoteFont)
+                            .foregroundStyle(AppleToken.secondaryText)
+                    }
                 }
             }
+            .padding(AppleToken.spacing12)
         }
     }
 
@@ -67,21 +75,23 @@ public struct PokiPairingView: View {
     }
 
     private var limitationsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("本 IPA 仍做不到的环节")
-                .font(AppleToken.headlineFont)
-                .foregroundStyle(AppleToken.ink)
-            ForEach(limitations, id: \.self) { item in
-                HStack(alignment: .top, spacing: 6) {
-                    Text("·")
-                    Text(item)
+        // v0.1.8：改用 GlassCard，与页头、步骤卡片统一。
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("本 IPA 仍做不到的环节")
+                    .font(AppleToken.headlineFont)
+                    .foregroundStyle(AppleToken.ink)
+                ForEach(limitations, id: \.self) { item in
+                    HStack(alignment: .top, spacing: 6) {
+                        Text("·")
+                        Text(item)
+                    }
+                    .font(AppleToken.footnoteFont)
+                    .foregroundStyle(AppleToken.secondaryText)
                 }
-                .font(AppleToken.footnoteFont)
-                .foregroundStyle(AppleToken.secondaryText)
             }
+            .padding(AppleToken.spacing12)
         }
-        .padding(AppleToken.spacing12)
-        .liquidGlassCard()
     }
 
     private var limitations: [String] {
