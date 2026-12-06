@@ -27,6 +27,12 @@ public struct FixedTitle: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 8)
-            .background(AppleToken.canvas)
+            // v0.1.8：标题栏改成液态玻璃（不再是不透明画布底色），
+            // 内容滚动到标题下面时在玻璃后柔和模糊，像 iOS 原生大标题导航栏。
+            .background {
+                Rectangle()
+                    .fill(Color.clear)
+                    .glassEffect(.regular, in: Rectangle())
+            }
     }
 }
