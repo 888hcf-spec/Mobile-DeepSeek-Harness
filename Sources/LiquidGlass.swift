@@ -200,3 +200,127 @@ public struct GlassTabBar<Content: View>: View {
         .glassEffect(.regular.interactive(), in: Capsule())
     }
 }
+
+// MARK: - v0.1.8 新增可复用玻璃组件
+// 全应用统一升级：玻璃卡片、玻璃胶囊、玻璃小按钮、玻璃输入框、玻璃加载提示。
+// 全部只用原生 glassEffect（iOS 26），只在玻璃不合适的地方用 ultraThinMaterial，
+// 不手绘假玻璃、不引第三方模糊库。按压缩放反馈统一用 spring(0.3 / 0.7)。
+
+/// 玻璃卡片容器：内容 + 玻璃圆角矩形。调用处在内容里自己加 padding。
+/// 用于配对页头、限制说明、设置分组等大面板；不要玻璃套玻璃。
+public struct GlassCard<Content: View>: View {
+    public let cornerRadius: CGFloat
+    private let content: Content
+
+    public init(cornerRadius: CGFloat = AppleToken.radiusCard, @ViewBuilder content: () -> Content) {
+        self.cornerRadius = cornerRadius
+        self.content = content()
+    }
+
+    public var body: some View {
+        content
+            .liquidGlass(cornerRadius: cornerRadius)
+    }
+}
+
+/// 玻璃胶囊药丸：短文本 + 着色玻璃胶囊。用于状态标签（配对步骤状态等），
+/// 颜色本身就是状态信号，所以用 tint 着色；静态标签不加 .interactive()。
+public struct GlassPill: View {
+    public let text: String
+    public let tint: Color
+
+    public init(text: String, tint: Color) {
+        self.text = text
+        self.tint = tint
+    }
+
+    public var body: some View {
+        Text(text)
+            .font(AppleToken.footnoteFont)
+            .fontWeight(.semibold)
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .glassEffect(.regular.tint(tint.opacity(0.25)), in: Capsule())
+    }
+}
+
+/// 玻璃小按钮样式：卡片内的小操作按钮（手动确认 / 取消确认等），
+/// 紧凑尺寸 + 按压缩放反馈。
+public struct GlassSmallButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(AppleToken.footnoteFont)
+            .foregroundStyle(AppleToken.actionBlue)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// 独立玻璃输入框：TextField / SecureField 放在玻璃圆角矩形里，带可选 leading 图标。
+/// 适用：独立成行的输入框。已在玻璃卡片里的设置行不要再套它（不要玻璃套玻璃）；
+/// 聊天主输入框是整条悬浮胶囊（+ / 输入 / 麦克风 / 发送一体），不在此列。
+public struct GlassTextField: View {
+    public let placeholder: String
+    public let icon: String?
+    public let isSecure: Bool
+    public let axis: Axis
+    @Binding public var text: String
+
+    public init(placeholder: String, text: Binding<String>, icon: String? = nil, isSecure: Bool = false, axis: Axis = .horizontal) {
+        self.placeholder = placeholder
+        self._text = text
+        self.icon = icon
+        self.isSecure = isSecure
+        self.axis = axis
+    }
+
+    public var body: some View {
+        HStack(spacing: AppleToken.spacing8) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppleToken.actionBlue)
+            }
+            if isSecure {
+                SecureField(placeholder, text: $text)
+                    .font(AppleToken.bodyFont)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(true)
+            } else {
+                TextField(placeholder, text: $text, axis: axis)
+                    .font(AppleToken.bodyFont)
+            }
+        }
+        .padding(.horizontal, AppleToken.spacing12)
+        .padding(.vertical, 10)
+        .liquidGlass(cornerRadius: AppleToken.radiusSelected)
+    }
+}
+
+/// 玻璃加载提示：ProgressView + 文字，放在玻璃胶囊里。
+/// 用于异步检测进行中（配对页“重新检测”时），不要用裸露的 ProgressView。
+public struct GlassLoadingPill: View {
+    public let text: String
+
+    public init(text: String) {
+        self.text = text
+    }
+
+    public var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+            Text(text)
+                .font(AppleToken.footnoteFont)
+                .foregroundStyle(AppleToken.secondaryText)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .liquidGlassCapsule()
+    }
+}
