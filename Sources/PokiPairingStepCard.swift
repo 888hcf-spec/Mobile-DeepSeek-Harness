@@ -69,14 +69,8 @@ public struct PokiPairingStepCard: View {
                         .fontWeight(needsAction ? .bold : .semibold)
                         .foregroundStyle(AppleToken.ink)
                     Spacer()
-                    Text(step.status.label)
-                        .font(AppleToken.footnoteFont)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(step.status.color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(step.status.color.opacity(0.15))
-                        .clipShape(Capsule())
+                    // v0.1.8：状态标签改成着色玻璃胶囊（颜色仍是状态信号，玻璃加折射与高光）。
+                    GlassPill(text: step.status.label, tint: step.status.color)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(AppleToken.secondaryText)
@@ -100,8 +94,8 @@ public struct PokiPairingStepCard: View {
                         }
                     }
                     .padding(AppleToken.spacing12)
-                    .background(Color.primary.opacity(0.06))
-                    .clipShape(RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
+                    // v0.1.8：命令块用 ultraThinMaterial（玻璃卡片里的内嵌代码区，玻璃不合适时用系统材质）。
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppleToken.radiusMD, style: .continuous))
                 }
                 if let note = step.note {
                     Text(note)
@@ -123,12 +117,12 @@ public struct PokiPairingStepCard: View {
                         Button("取消手动确认") {
                             model.clearManualConfirmation(stepID: step.id)
                         }
-                        .font(AppleToken.footnoteFont)
+                        .buttonStyle(GlassSmallButtonStyle())
                     } else {
                         Button("我已按上面去做，手动确认") {
                             model.confirmManually(stepID: step.id)
                         }
-                        .font(AppleToken.footnoteFont)
+                        .buttonStyle(GlassSmallButtonStyle())
                     }
                 }
             }
